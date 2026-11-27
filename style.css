@@ -57,7 +57,7 @@ nav a.link:hover { color: var(--orange-bright); }
   nav a.link { font-size: 0.85rem; }
 }
 
-/* Language suggestion (English homepage) */
+/* Language suggestion (English pages, lang-suggest.js) */
 .lang-suggest {
   background: var(--bg-raised);
   border-bottom: 1px solid var(--border);

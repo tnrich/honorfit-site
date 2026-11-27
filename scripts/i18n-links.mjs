@@ -2,7 +2,8 @@
 /**
  * Keep every translated page's language links in sync: the <link hreflang> block,
  * the footer language switcher, the sitemap's xhtml:link alternates, and the
- * English homepage's "view in your language" banner.
+ * "view in your language" banner on every English page (lang-suggest.js: its
+ * language table, plus the <script> tag after </nav> on each English page).
  *
  *   bun scripts/i18n-links.mjs
  *
@@ -10,7 +11,7 @@
  * then run this. Only pages that exist on disk are linked, so a language can ship
  * with just some of the pages.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import { resolve } from 'node:path';
 
@@ -75,7 +76,7 @@ const PAGES = [
   'blog/how-much-screen-time-per-rep/',
 ];
 
-// English homepage banner, keyed by the browser language's primary subtag.
+// "View in your language" banner text, keyed by hreflang.
 const SUGGEST = {
   es: '¿Prefieres español? Ver en español →',
   'pt-BR': 'Prefere português? Ver em português →',
@@ -132,17 +133,32 @@ for (const page of PAGES) {
   }
 }
 
-// English homepage banner + "came from a translated page" check.
+// "View in your language" banner: the language table in lang-suggest.js (keyed by the
+// browser language's primary subtag), and its <script> tag right after </nav> on every
+// English page except /get/ (a store hand-off page; a banner there only distracts).
 {
-  const path = file('', '');
-  const html = readFileSync(path, 'utf8');
+  const path = resolve(ROOT, 'lang-suggest.js');
+  const js = readFileSync(path, 'utf8');
   const entries = LANGS.filter(([c, dir]) => SUGGEST[c] && existsSync(file(dir, '')))
-    .map(([c, dir]) => `      ${c === 'zh-Hant' ? "'zh-hant'" : c === 'zh-Hans' ? 'zh' : c.split('-')[0]}: ['${dir}', '${c}', '${SUGGEST[c]}'],`)
+    .map(([c, dir]) => `    ${c === 'zh-Hant' ? "'zh-hant'" : c === 'zh-Hans' ? 'zh' : c.split('-')[0]}: ['${dir}', '${c}', '${SUGGEST[c]}'],`)
     .join('\n');
-  const dirs = LANGS.filter(([c, dir]) => dir && existsSync(file(dir, ''))).map(([, dir]) => dir.slice(0, -1));
-  let out = html.replace(/const L = \{\n[\s\S]*?\n    \};/, `const L = {\n${entries}\n    };`);
-  out = out.replace(/\/\^\\\/\([^)]*\)\\\/\//, `/^\\/(${dirs.join('|')})\\//`);
-  write(path, html, out);
+  write(path, js, js.replace(/const L = \{\n[\s\S]*?\n?  \};/, `const L = {\n${entries}\n  };`));
+
+  const TAG = '<script src="/lang-suggest.js"></script>';
+  const skip = new Set([...LANGS.map(([, dir]) => dir.slice(0, -1)).filter(Boolean), 'get', 'scripts', 'img', 'node_modules']);
+  const english = readdirSync(ROOT, { recursive: true })
+    .map((p) => p.split('\\').join('/'))
+    .filter((p) => (p === 'index.html' || p.endsWith('/index.html')) && !skip.has(p.split('/')[0]));
+  for (const p of english) {
+    const pagePath = resolve(ROOT, p);
+    const html = readFileSync(pagePath, 'utf8');
+    if (html.includes(TAG)) continue;
+    if (!html.includes('</nav>')) {
+      console.warn(`no </nav> in ${p}: banner not added`);
+      continue;
+    }
+    write(pagePath, html, html.replace('</nav>', `</nav>\n${TAG}`));
+  }
 }
 
 // Sitemap: regenerate the <url> entries of multi-language pages, keeping lastmod.
