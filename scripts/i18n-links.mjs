@@ -145,7 +145,7 @@ for (const page of PAGES) {
   write(path, js, js.replace(/const L = \{\n[\s\S]*?\n?  \};/, `const L = {\n${entries}\n  };`));
 
   const TAG = '<script src="/lang-suggest.js"></script>';
-  const skip = new Set([...LANGS.map(([, dir]) => dir.slice(0, -1)).filter(Boolean), 'get', 'scripts', 'img', 'node_modules']);
+  const skip = new Set([...LANGS.map(([, dir]) => dir.slice(0, -1)).filter(Boolean), 'get', 'hq', 'scripts', 'img', 'node_modules']);
   const english = readdirSync(ROOT, { recursive: true })
     .map((p) => p.split('\\').join('/'))
     .filter((p) => (p === 'index.html' || p.endsWith('/index.html')) && !skip.has(p.split('/')[0]));
