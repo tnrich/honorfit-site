@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading Step Counts From Apple Health and Health Connect in React Native | HonorFit</title>
+  <meta name="description" content="Notes from adding step sync to a shipping Expo app: HealthKit and Health Connect queries that don't double-count, a watermark so steps never pay twice, silent read denials, and the App Store and Play review gotchas.">
+  <link rel="canonical" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="en" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="pt-BR" href="https://honorfitapp.com/pt-br/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="de" href="https://honorfitapp.com/de/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="fr" href="https://honorfitapp.com/fr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="it" href="https://honorfitapp.com/it/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="nl" href="https://honorfitapp.com/nl/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="pl" href="https://honorfitapp.com/pl/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="tr" href="https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="id" href="https://honorfitapp.com/id/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="vi" href="https://honorfitapp.com/vi/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="th" href="https://honorfitapp.com/th/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ja" href="https://honorfitapp.com/ja/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ko" href="https://honorfitapp.com/ko/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://honorfitapp.com/zh-hans/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ar" href="https://honorfitapp.com/ar/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="x-default" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="author" content="Thomas Willheim">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HonorFit Blocker">
+  <meta property="og:url" content="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <meta property="og:title" content="Reading step counts from Apple Health and Health Connect in React Native">
+  <meta property="og:description" content="Queries that don't double-count, a watermark so steps never pay twice, and the review gotchas, from a shipping Expo app.">
+  <meta property="og:image" content="https://honorfitapp.com/img/og.png">
+  <meta property="article:published_time" content="2026-12-02">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Reading step counts from Apple Health and Health Connect in React Native">
+  <meta name="twitter:description" content="Queries that don't double-count, a watermark so steps never pay twice, and the review gotchas, from a shipping Expo app.">
+  <meta name="twitter:image" content="https://honorfitapp.com/img/og.png">
+  <meta name="apple-itunes-app" content="app-id=6802871620">
+  <link rel="icon" href="../../img/favicon.png">
+  <link rel="stylesheet" href="../../style.css">
+  <style>
+    .prose h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .prose p, .prose ul, .prose ol { margin-bottom: 14px; }
+    figure.single { max-width: 340px; margin: 18px auto 22px; }
+    figure.single img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 14px; }
+    figure.single figcaption { font-size: 0.85rem; color: var(--text-dim); margin-top: 8px; line-height: 1.45; text-align: center; }
+    .prose ol { padding-left: 24px; }
+    .prose pre { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0 20px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+    .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; color: var(--text); }
+    .toc { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; margin: 8px 0 28px; }
+    .toc strong { color: var(--text); }
+    .toc ol { margin: 8px 0 0; }
+    .toc li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Reading step counts from Apple Health and Health Connect in React Native",
+    "description": "Notes from adding step sync to a shipping Expo app: HealthKit and Health Connect queries that don't double-count, a watermark so steps never pay twice, silent read denials, and the App Store and Play review gotchas.",
+    "url": "https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/",
+    "mainEntityOfPage": "https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/",
+    "datePublished": "2026-12-02",
+    "dateModified": "2026-12-02",
+    "inLanguage": "en",
+    "keywords": "React Native, Expo, HealthKit, Health Connect, step count, react-native-healthkit, react-native-health-connect, NSHealthUpdateUsageDescription, ITMS-90683",
+    "author": { "@type": "Person", "name": "Thomas Willheim", "url": "https://honorfitapp.com/" },
+    "publisher": { "@type": "Organization", "name": "HonorFit Blocker", "url": "https://honorfitapp.com/", "logo": { "@type": "ImageObject", "url": "https://honorfitapp.com/img/icon.png" } }
+  }
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="../../img/icon.png" alt="">
+    <a class="brand" href="../../">HonorFit Blocker</a>
+    <a class="link" href="../../blog/">Blog</a>
+    <a class="link" href="../../support/">Support</a>
+    <a class="link" href="../../privacy/">Privacy</a>
+  </div>
+</nav>
+<script src="/lang-suggest.js"></script>
+
+<main class="prose">
+  <div class="wrap">
+    <h1>Reading step counts from Apple Health and Health Connect in React Native</h1>
+    <p class="meta">What I learned adding step sync to a shipping Expo app. By Thomas Willheim &middot; December 2, 2026</p>
+
+    <p>I make <a href="../../">HonorFit</a>, an app blocker where you earn screen time by exercising (honor system, no camera). In 1.18.0 it learned to read your step count and turn it into app time: 1,000 steps earn 3 minutes by default. Reading a step count sounds like a two-line feature. It's about two lines of querying, plus a lot of deciding what to do with the number, plus a review process on each store that will reject you for things the docs don't mention.</p>
+    <p>The stack: Expo SDK 57, <a href="https://github.com/kingstinct/react-native-healthkit"><code>@kingstinct/react-native-healthkit</code></a> on iOS and <a href="https://github.com/matinzd/react-native-health-connect"><code>react-native-health-connect</code></a> on Android, behind one small <code>steps.ts</code> module.</p>
+
+    <figure class="single">
+      <img src="../../img/blog/honorfit-steps-settings.webp" alt="The Steps card in HonorFit's Settings: step sync from Apple Health switched on, 3 minutes per 1,000 steps, 5,000 steps synced today" width="660" height="446" loading="lazy">
+      <figcaption>What users see: the Steps card in Settings.</figcaption>
+    </figure>
+
+    <div class="toc">
+      <strong>Contents</strong>
+      <ol>
+        <li><a href="#import">Don't import the native module at the top</a></li>
+        <li><a href="#query">Ask for a sum, not samples</a></li>
+        <li><a href="#watermark">A watermark so steps never pay twice</a></li>
+        <li><a href="#denied">iOS never tells you &ldquo;no&rdquo;</a></li>
+        <li><a href="#when">When to read</a></li>
+        <li><a href="#appstore">App Store gotchas</a></li>
+        <li><a href="#play">Health Connect and Play gotchas</a></li>
+      </ol>
+    </div>
+
+    <h2 id="import">Don't import the native module at the top</h2>
+    <p>The HealthKit bindings are Nitro modules, and they create their native objects when the JS module loads. If any binary that doesn't contain the module runs that import (a dev client you built last week, say), the app dies on launch. <code>react-native-health-connect</code> similarly throws at import when its TurboModule isn't there.</p>
+    <p>So both are behind a lazy <code>require</code> that caches the result, and every caller treats &ldquo;no module&rdquo; the same as &ldquo;no Health on this device&rdquo; (Android, iPads without Health, old binaries):</p>
+<pre><code>import type * as HealthKitModule from '@kingstinct/react-native-healthkit';
+type HealthKit = typeof HealthKitModule;
+
+let healthKit: HealthKit | null | undefined;
+
+function kit(): HealthKit | null {
+  if (healthKit !== undefined) return healthKit;
+  healthKit = null;
+  if (Platform.OS !== 'ios') return null;
+  try {
+    const mod = require('@kingstinct/react-native-healthkit') as HealthKit;
+    if (mod.isHealthDataAvailable()) healthKit = mod;
+  } catch {
+    // Binary without the HealthKit module.
+  }
+  return healthKit;
+}</code></pre>
+    <p>The <code>import type</code> keeps full typing without loading anything. One side effect: Bun's <code>mock.module</code> doesn't intercept a plain <code>require</code>, so the module exports a tiny <code>setHealthKitForTesting()</code> for the unit tests.</p>
+
+    <h2 id="query">Ask for a sum, not samples</h2>
+    <p>If someone wears an Apple Watch, the iPhone and the Watch both record steps for the same walk. Add up the raw samples and you count it twice. Both platforms have an aggregate query that dedupes overlapping sources for you, so use that:</p>
+<pre><code>// iOS: HealthKit statistics query
+const result = await hk.queryStatisticsForQuantity(
+  'HKQuantityTypeIdentifierStepCount', ['cumulativeSum'],
+  { filter: { date: { startDate, endDate } }, unit: 'count' });
+const steps = Math.floor(result.sumQuantity?.quantity ?? 0);
+
+// Android: Health Connect aggregate
+const result = await hc.aggregateRecord({
+  recordType: 'Steps',
+  timeRangeFilter: { operator: 'between',
+    startTime: startDate.toISOString(), endTime: endDate.toISOString() },
+});
+const steps = Math.floor(result.COUNT_TOTAL ?? 0);</code></pre>
+    <p>Both sit behind the same <code>(start, end) =&gt; Promise&lt;number&gt;</code> reader, so everything after this point is platform-agnostic.</p>
+
+    <h2 id="watermark">A watermark so steps never pay twice</h2>
+    <p>The question you actually have to answer isn't &ldquo;how many steps today?&rdquo; It's &ldquo;how many steps haven't I paid for yet?&rdquo; HonorFit stores one small record:</p>
+<pre><code>stepsCredited: { day: '2026-11-17', steps: 6412 }</code></pre>
+    <p>Each sync reads today's total from midnight to now, credits <code>total - stepsCredited.steps</code> (never negative), and moves the watermark up. A new day starts from zero. That gives you a few nice properties for free:</p>
+    <ul>
+      <li><strong>Re-syncing is harmless.</strong> Sync ten times in a row and you get paid once.</li>
+      <li><strong>Steps you took before switching it on still count</strong> for today, which is what people expect.</li>
+      <li><strong>Late-arriving data gets paid later.</strong> A Watch that syncs its steps an hour late just makes the next total bigger.</li>
+    </ul>
+    <p>The one gap is midnight. If the last sync was at 9 pm and the next is the next morning, the 9 pm to midnight steps would be lost. So when the watermark's day is yesterday, the sync first reads yesterday's full total and credits the difference to yesterday. Older days are left alone, since only the last day you synced can have a gap.</p>
+    <p>Two product decisions live here too. On the free tier the bank is capped at 2 hours. Steps that would overflow it are still marked as credited, so a full bank doesn't turn into a backlog you collect later. And concurrent calls (app foreground plus a settings screen focusing at the same moment) share one in-flight promise, so the watermark never gets read twice before it's written.</p>
+
+    <h2 id="denied">iOS never tells you &ldquo;no&rdquo;</h2>
+    <p>This is on purpose, for privacy: HealthKit won't tell an app whether the user denied <em>read</em> access, because that itself would leak something. <code>requestAuthorization</code> resolves either way, the permission sheet only ever shows once, and a denied read just looks like a day with zero steps.</p>
+    <p>So you can't show &ldquo;permission denied&rdquo;. What HonorFit does instead: if the first sync after switching on finds zero steps, it shows a hint with the exact path to fix it (Health app &rarr; profile picture &rarr; Apps &rarr; HonorFit &rarr; Steps), and it re-checks whenever the Settings screen regains focus, so coming back from the Health app clears the hint.</p>
+    <p>Health Connect is the opposite. <code>requestPermission</code> returns what was granted, so Android can say exactly what's wrong: Health Connect missing or outdated, or Steps refused. One catch: after two refusals Health Connect stops showing its permission screen at all, so the only way back is a button that opens Health Connect's own settings.</p>
+
+    <h2 id="when">When to read</h2>
+    <p>HonorFit reads steps when the app comes to the foreground and every 60 seconds while it stays open. It doesn't read in the background, on purpose:</p>
+    <ul>
+      <li>Health Connect only lets apps read while they're in the foreground, unless they also ask for its separate background-read permission. That's one more scary permission for very little gain.</li>
+      <li>HealthKit data is protected while the phone is locked, so background reads fail exactly when they'd run.</li>
+      <li>For a blocker, foreground is when it matters anyway. When your time runs out, opening HonorFit (from the shield or the lock overlay) is what syncs your walk, so the time shows up right when you want it.</li>
+    </ul>
+    <p>Any read that throws just returns null, and the next foreground tries again.</p>
+
+    <h2 id="appstore">App Store gotchas</h2>
+    <h3>You need the &ldquo;update&rdquo; purpose string even if you never write</h3>
+    <p>HonorFit only reads steps. I set <code>NSHealthShareUsageDescription</code>, and the build uploaded fine. Then App Store Connect emailed <strong>ITMS-90683: Missing purpose string in Info.plist</strong> for <code>NSHealthUpdateUsageDescription</code>, and the build was unusable. As far as I can tell, the automated check wants both strings once HealthKit is in the binary, whatever you actually request. So I added an honest one:</p>
+<pre><code>["@kingstinct/react-native-healthkit", {
+  "NSHealthShareUsageDescription": "HonorFit reads your step count so your steps can earn app time. Your health data never leaves your iPhone.",
+  "NSHealthUpdateUsageDescription": "HonorFit never writes to Apple Health. It only reads your step count so your steps can earn app time.",
+  "background": false
+}]</code></pre>
+    <p><code>background: false</code> keeps the plugin from adding the HealthKit background-delivery entitlement, which a foreground-only reader doesn't need.</p>
+    <h3>The capability has to exist on the bundle ID first</h3>
+    <p>The first EAS production build after adding the plugin failed at signing: the provisioning profile didn't include HealthKit. The entitlement in the app wasn't enough. The capability has to be switched on for the App ID in the Developer portal (or with the App Store Connect API's <code>bundleIdCapabilities</code> endpoint), and then the profile regenerated. With an app that has extension targets, it's only the main app's bundle ID that needs it.</p>
+    <h3>Tell the reviewer where it is</h3>
+    <p>Step sync is off by default and lives in Settings, so the review notes say exactly where it is and that it only reads Steps. Also update your privacy policy and App Privacy answers before you submit, not after.</p>
+
+    <h2 id="play">Health Connect and Play gotchas</h2>
+    <ul>
+      <li><strong>Health Connect is an app on Android 9 to 13.</strong> It's built into the OS from Android 14. Before that, <code>getSdkStatus()</code> tells you whether it's missing or needs an update, and you send the user to its Play Store page.</li>
+      <li><strong>You must answer the privacy-policy intent.</strong> Health Connect's permission screen links to your privacy policy, and you have to provide an activity for it: <code>androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE</code> through Android 13, and on Android 14+ an <code>activity-alias</code> for <code>VIEW_PERMISSION_USAGE</code> with the <code>HEALTH_PERMISSIONS</code> category, guarded by <code>START_VIEW_PERMISSION_USAGE</code>. HonorFit's is a translucent activity that opens the policy in the browser and finishes.</li>
+      <li><strong>Play wants a declaration before you ship.</strong> Each Health Connect data type you read needs to be declared and justified in Play Console's health apps declaration, and Play reviews it. Plan for that wait. Your build can be ready and still sit there.</li>
+      <li><strong>Many phones have no steps in Health Connect at all.</strong> Steps only show up if something writes them, like Google Fit, Samsung Health or Fitbit. The zero-steps hint on Android says so.</li>
+    </ul>
+
+    <p>None of this is hard once you know it. It's just spread over two platforms' docs, two review processes and one rejection email. If you're building a blocker too, I've also written up <a href="../ios-screen-time-api-guide/">the iOS Screen Time API's undocumented parts</a>.</p>
+
+    <div class="callout">
+      <p><strong>HonorFit Blocker</strong> is a free app blocker for iPhone and Android. Earn screen time with pushups, any exercise you pick, or your steps. Honor system, no camera, nothing leaves your phone.</p>
+      <div class="stores">
+        <a href="https://honorfitapp.com/get/?c=blog-health-steps">Get HonorFit free</a>
+      </div>
+    </div>
+
+    <h2>Keep reading</h2>
+    <div class="readnext">
+      <a href="../ios-screen-time-api-guide/">The iOS Screen Time API: what the docs don't tell you &rarr;</a>
+      <a href="../screen-time-api-wishlist/">3 things I wish Apple would fix in the Screen Time API &rarr;</a>
+      <a href="../">All posts &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HonorFit Blocker</span>
+    <a href="../../">Home</a>
+    <a href="../">Blog</a>
+    <a href="../../support/">Support</a>
+    <a href="../../privacy/">Privacy Policy</a>
+    <span class="langs"><a href="./" hreflang="en" lang="en" aria-current="page">English</a><a href="../../es/blog/react-native-step-count-healthkit-health-connect/" hreflang="es" lang="es">Español</a><a href="../../pt-br/blog/react-native-step-count-healthkit-health-connect/" hreflang="pt-BR" lang="pt-BR">Português</a><a href="../../de/blog/react-native-step-count-healthkit-health-connect/" hreflang="de" lang="de">Deutsch</a><a href="../../fr/blog/react-native-step-count-healthkit-health-connect/" hreflang="fr" lang="fr">Français</a><a href="../../it/blog/react-native-step-count-healthkit-health-connect/" hreflang="it" lang="it">Italiano</a><a href="../../nl/blog/react-native-step-count-healthkit-health-connect/" hreflang="nl" lang="nl">Nederlands</a><a href="../../pl/blog/react-native-step-count-healthkit-health-connect/" hreflang="pl" lang="pl">Polski</a><a href="../../tr/blog/react-native-step-count-healthkit-health-connect/" hreflang="tr" lang="tr">Türkçe</a><a href="../../id/blog/react-native-step-count-healthkit-health-connect/" hreflang="id" lang="id">Bahasa Indonesia</a><a href="../../vi/blog/react-native-step-count-healthkit-health-connect/" hreflang="vi" lang="vi">Tiếng Việt</a><a href="../../th/blog/react-native-step-count-healthkit-health-connect/" hreflang="th" lang="th">ไทย</a><a href="../../ja/blog/react-native-step-count-healthkit-health-connect/" hreflang="ja" lang="ja">日本語</a><a href="../../ko/blog/react-native-step-count-healthkit-health-connect/" hreflang="ko" lang="ko">한국어</a><a href="../../zh-hans/blog/react-native-step-count-healthkit-health-connect/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="../../zh-hant/blog/react-native-step-count-healthkit-health-connect/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="../../ar/blog/react-native-step-count-healthkit-health-connect/" hreflang="ar" lang="ar">العربية</a></span>
+  </div>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "434f652f52bb41bdb27125a749694863"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

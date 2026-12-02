@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>在 React Native 讀取 Apple「健康」和 Health Connect 的步數 | HonorFit</title>
+  <meta name="description" content="替一個已上架的 Expo App 加上步數同步的筆記：不會重複計算的 HealthKit 和 Health Connect 查詢、讓步數絕不會算兩次的水位線、不出聲的讀取拒絕，以及 App Store 和 Play 審查的地雷。">
+  <link rel="canonical" href="https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="en" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="pt-BR" href="https://honorfitapp.com/pt-br/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="de" href="https://honorfitapp.com/de/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="fr" href="https://honorfitapp.com/fr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="it" href="https://honorfitapp.com/it/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="nl" href="https://honorfitapp.com/nl/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="pl" href="https://honorfitapp.com/pl/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="tr" href="https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="id" href="https://honorfitapp.com/id/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="vi" href="https://honorfitapp.com/vi/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="th" href="https://honorfitapp.com/th/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ja" href="https://honorfitapp.com/ja/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ko" href="https://honorfitapp.com/ko/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://honorfitapp.com/zh-hans/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ar" href="https://honorfitapp.com/ar/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="x-default" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="author" content="Thomas Willheim">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HonorFit Blocker">
+  <meta property="og:url" content="https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/">
+  <meta property="og:title" content="在 React Native 讀取 Apple「健康」和 Health Connect 的步數">
+  <meta property="og:description" content="不會重複計算的查詢、讓步數絕不會算兩次的水位線，以及審查地雷，全部來自一個已上架的 Expo App。">
+  <meta property="og:image" content="https://honorfitapp.com/img/og.png">
+  <meta property="article:published_time" content="2026-12-02">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="在 React Native 讀取 Apple「健康」和 Health Connect 的步數">
+  <meta name="twitter:description" content="不會重複計算的查詢、讓步數絕不會算兩次的水位線，以及審查地雷，全部來自一個已上架的 Expo App。">
+  <meta name="twitter:image" content="https://honorfitapp.com/img/og.png">
+  <meta name="apple-itunes-app" content="app-id=6802871620">
+  <link rel="icon" href="../../../img/favicon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <style>
+    .prose h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .prose p, .prose ul, .prose ol { margin-bottom: 14px; }
+    figure.single { max-width: 340px; margin: 18px auto 22px; }
+    figure.single img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 14px; }
+    figure.single figcaption { font-size: 0.85rem; color: var(--text-dim); margin-top: 8px; line-height: 1.45; text-align: center; }
+    .prose ol { padding-left: 24px; }
+    .prose pre { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0 20px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+    .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; color: var(--text); }
+    .toc { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; margin: 8px 0 28px; }
+    .toc strong { color: var(--text); }
+    .toc ol { margin: 8px 0 0; }
+    .toc li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "在 React Native 讀取 Apple「健康」和 Health Connect 的步數",
+    "description": "替一個已上架的 Expo App 加上步數同步的筆記：不會重複計算的 HealthKit 和 Health Connect 查詢、讓步數絕不會算兩次的水位線、不出聲的讀取拒絕，以及 App Store 和 Play 審查的地雷。",
+    "url": "https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/",
+    "mainEntityOfPage": "https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/",
+    "datePublished": "2026-12-02",
+    "dateModified": "2026-12-02",
+    "inLanguage": "zh-Hant",
+    "keywords": "React Native, Expo, HealthKit, Health Connect, 步數, react-native-healthkit, react-native-health-connect, NSHealthUpdateUsageDescription, ITMS-90683",
+    "author": { "@type": "Person", "name": "Thomas Willheim", "url": "https://honorfitapp.com/" },
+    "publisher": { "@type": "Organization", "name": "HonorFit Blocker", "url": "https://honorfitapp.com/", "logo": { "@type": "ImageObject", "url": "https://honorfitapp.com/img/icon.png" } }
+  }
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="../../../img/icon.png" alt="">
+    <a class="brand" href="../../">HonorFit Blocker</a>
+    <a class="link" href="../">部落格</a>
+    <a class="link" href="../../../support/">客服支援</a>
+    <a class="link" href="../../../privacy/">隱私權</a>
+  </div>
+</nav>
+
+<main class="prose">
+  <div class="wrap">
+    <h1>在 React Native 讀取 Apple「健康」和 Health Connect 的步數</h1>
+    <p class="meta">替一個已上架的 Expo App 加上步數同步時學到的事。作者：Thomas Willheim &middot; 2026 年 12 月 2 日</p>
+
+    <p>我做了 <a href="../../">HonorFit</a>，一個靠運動賺螢幕使用時間的 App 封鎖工具（誠實制，不用鏡頭）。在 1.18.0，它學會了讀取你的步數，換成 App 時間：預設每 1,000 步換 3 分鐘。讀取步數聽起來像是兩行程式就搞定的功能。查詢的部分確實大概兩行，但還要花很多心思決定怎麼處理這個數字，再加上兩邊商店各自的審查流程，會因為文件上沒寫的事情退件。</p>
+    <p>技術組合：Expo SDK 57，iOS 用 <a href="https://github.com/kingstinct/react-native-healthkit"><code>@kingstinct/react-native-healthkit</code></a>，Android 用 <a href="https://github.com/matinzd/react-native-health-connect"><code>react-native-health-connect</code></a>，外面包一個小小的 <code>steps.ts</code> module。</p>
+
+    <figure class="single">
+      <img src="../../../img/blog/zh-hant/honorfit-steps-settings.webp" alt="HonorFit 設定裡的步數卡片：已開啟從「健康」同步步數，每 1,000 步 3 分鐘，今天已同步 5,000 步" width="660" height="446" loading="lazy">
+      <figcaption>使用者看到的畫面：設定裡的步數卡片。</figcaption>
+    </figure>
+
+    <div class="toc">
+      <strong>目錄</strong>
+      <ol>
+        <li><a href="#import">不要在檔案最上面 import 原生 module</a></li>
+        <li><a href="#query">要總和，不要樣本</a></li>
+        <li><a href="#watermark">用水位線讓步數絕不會算兩次</a></li>
+        <li><a href="#denied">iOS 從來不會告訴你「不行」</a></li>
+        <li><a href="#when">什麼時候讀取</a></li>
+        <li><a href="#appstore">App Store 的地雷</a></li>
+        <li><a href="#play">Health Connect 和 Play 的地雷</a></li>
+      </ol>
+    </div>
+
+    <h2 id="import">不要在檔案最上面 import 原生 module</h2>
+    <p>HealthKit 的綁定是 Nitro module，它們會在 JS module 載入時建立原生物件。如果某個不含這個 module 的 binary 執行了這個 import（例如你上禮拜建置的 dev client），App 一啟動就會掛掉。<code>react-native-health-connect</code> 也一樣，它的 TurboModule 不存在時，import 就會丟例外。</p>
+    <p>所以兩個都放在一個會快取結果的延遲 <code>require</code> 後面，而每個呼叫端都把「沒有 module」當成「這台裝置沒有健康資料」來處理（Android、沒有「健康」App 的 iPad、舊的 binary）：</p>
+<pre><code>import type * as HealthKitModule from '@kingstinct/react-native-healthkit';
+type HealthKit = typeof HealthKitModule;
+
+let healthKit: HealthKit | null | undefined;
+
+function kit(): HealthKit | null {
+  if (healthKit !== undefined) return healthKit;
+  healthKit = null;
+  if (Platform.OS !== 'ios') return null;
+  try {
+    const mod = require('@kingstinct/react-native-healthkit') as HealthKit;
+    if (mod.isHealthDataAvailable()) healthKit = mod;
+  } catch {
+    // 不含 HealthKit module 的 binary。
+  }
+  return healthKit;
+}</code></pre>
+    <p><code>import type</code> 讓你保有完整的型別，又不會載入任何東西。有一個副作用：Bun 的 <code>mock.module</code> 攔截不到一般的 <code>require</code>，所以這個 module 另外匯出一個小小的 <code>setHealthKitForTesting()</code> 給單元測試用。</p>
+
+    <h2 id="query">要總和，不要樣本</h2>
+    <p>如果有人戴 Apple Watch，iPhone 和 Watch 會替同一趟路各記一次步數。把原始樣本加起來，就會算兩次。兩個平台都有聚合查詢，會幫你把重疊的來源去重，所以用它：</p>
+<pre><code>// iOS：HealthKit 統計查詢
+const result = await hk.queryStatisticsForQuantity(
+  'HKQuantityTypeIdentifierStepCount', ['cumulativeSum'],
+  { filter: { date: { startDate, endDate } }, unit: 'count' });
+const steps = Math.floor(result.sumQuantity?.quantity ?? 0);
+
+// Android：Health Connect 聚合查詢
+const result = await hc.aggregateRecord({
+  recordType: 'Steps',
+  timeRangeFilter: { operator: 'between',
+    startTime: startDate.toISOString(), endTime: endDate.toISOString() },
+});
+const steps = Math.floor(result.COUNT_TOTAL ?? 0);</code></pre>
+    <p>兩個都包在同一個 <code>(start, end) =&gt; Promise&lt;number&gt;</code> 讀取函式後面，所以從這裡開始，後面的東西都跟平台無關。</p>
+
+    <h2 id="watermark">用水位線讓步數絕不會算兩次</h2>
+    <p>你真正要回答的問題不是「今天走了幾步？」，而是「還有幾步我還沒付錢？」HonorFit 存了一筆小小的紀錄：</p>
+<pre><code>stepsCredited: { day: '2026-11-17', steps: 6412 }</code></pre>
+    <p>每次同步都會讀取今天從午夜到現在的總數，存入 <code>total - stepsCredited.steps</code>（絕不會是負的），然後把水位線往上移。新的一天從零開始。這樣免費就得到幾個不錯的特性：</p>
+    <ul>
+      <li><strong>重複同步沒有壞處。</strong>連續同步十次，也只會付一次。</li>
+      <li><strong>開啟功能之前走的步數，今天一樣算數</strong>，這也是大家預期的。</li>
+      <li><strong>晚到的資料會晚點付。</strong>Watch 晚一個小時才同步步數，只會讓下一次的總數變大。</li>
+    </ul>
+    <p>唯一的缺口是午夜。如果上次同步是晚上 9 點，下一次是隔天早上，晚上 9 點到午夜的步數就會不見。所以當水位線的日期是昨天時，同步會先讀取昨天的完整總數，把差額算到昨天。更早的日子就不管了，因為只有你最後同步的那一天可能有缺口。</p>
+    <p>這裡也有兩個產品上的決定。免費版的存量上限是 2 小時。會讓存量爆掉的步數還是會被標記成已存入，所以存滿了也不會變成一筆之後再領的待領額度。另外，同時發生的呼叫（App 回到前景，加上設定畫面在同一刻取得焦點）會共用同一個進行中的 promise，所以水位線絕不會在寫入之前被讀兩次。</p>
+
+    <h2 id="denied">iOS 從來不會告訴你「不行」</h2>
+    <p>這是刻意的，為了隱私：HealthKit 不會告訴 App 使用者是不是拒絕了<em>讀取</em>權限，因為這件事本身就會洩漏資訊。<code>requestAuthorization</code> 不管怎樣都會 resolve，權限畫面永遠只出現一次，而被拒絕的讀取看起來就只是一天走了零步。</p>
+    <p>所以你沒辦法顯示「權限被拒」。HonorFit 的做法是：如果開啟後第一次同步讀到零步，就顯示一個提示，寫出修正的確切路徑（「健康」App &rarr; 頭像 &rarr; App &rarr; HonorFit &rarr; 步數），而且每次設定畫面重新取得焦點時都會再檢查一次，所以從「健康」App 回來，提示就會消失。</p>
+    <p>Health Connect 剛好相反。<code>requestPermission</code> 會回傳實際授予了什麼，所以 Android 可以準確說出哪裡有問題：Health Connect 沒裝或版本太舊，或是步數權限被拒。有一個陷阱：被拒絕兩次之後，Health Connect 就完全不再顯示它的權限畫面，唯一的回頭路是一個打開 Health Connect 本身設定的按鈕。</p>
+
+    <h2 id="when">什麼時候讀取</h2>
+    <p>HonorFit 會在 App 回到前景時讀取步數，App 開著的時候每 60 秒再讀一次。它刻意不在背景讀取：</p>
+    <ul>
+      <li>Health Connect 只讓 App 在前景時讀取，除非 App 另外申請它的背景讀取權限。那又是一個嚇人的權限，換來的好處卻很少。</li>
+      <li>手機鎖定時 HealthKit 的資料是受保護的，所以背景讀取剛好會在它要執行的時候失敗。</li>
+      <li>對封鎖工具來說，反正最重要的就是前景的時候。時間用完時，打開 HonorFit（從封鎖畫面或鎖定疊加視窗）就是同步你那趟路的時機，所以時間正好在你想要的時候出現。</li>
+    </ul>
+    <p>任何丟出例外的讀取都只會回傳 null，下次回到前景時再試一次。</p>
+
+    <h2 id="appstore">App Store 的地雷</h2>
+    <h3>就算從來不寫入，也需要「update」的用途說明字串</h3>
+    <p>HonorFit 只讀取步數。我設了 <code>NSHealthShareUsageDescription</code>，建置也順利上傳。然後 App Store Connect 寄來一封信，說 <code>NSHealthUpdateUsageDescription</code> 有 <strong>ITMS-90683: Missing purpose string in Info.plist</strong>，那個建置就不能用了。就我所知，只要 binary 裡有 HealthKit，自動檢查就會要求兩個字串都要有，不管你實際申請了什麼。所以我加了一個誠實的說明：</p>
+<pre><code>["@kingstinct/react-native-healthkit", {
+  "NSHealthShareUsageDescription": "HonorFit reads your step count so your steps can earn app time. Your health data never leaves your iPhone.",
+  "NSHealthUpdateUsageDescription": "HonorFit never writes to Apple Health. It only reads your step count so your steps can earn app time.",
+  "background": false
+}]</code></pre>
+    <p><code>background: false</code> 讓 plugin 不會加上 HealthKit 背景傳送的 entitlement，只在前景讀取的 App 不需要它。</p>
+    <h3>bundle ID 上要先有這個 capability</h3>
+    <p>加上 plugin 之後的第一個 EAS 正式版建置在簽署時失敗了：provisioning profile 裡沒有 HealthKit。App 裡有 entitlement 還不夠。必須先在開發者網站上替 App ID 開啟這個 capability（或用 App Store Connect API 的 <code>bundleIdCapabilities</code> endpoint），再重新產生 profile。如果 App 有 extension target，只有主 App 的 bundle ID 需要開。</p>
+    <h3>告訴審查人員它在哪裡</h3>
+    <p>步數同步預設是關的，而且放在「設定」裡，所以審查備註要寫清楚它在哪裡，以及它只讀取步數。另外，在送審之前，而不是之後，就先更新你的隱私權政策和 App 隱私權的回答。</p>
+
+    <h2 id="play">Health Connect 和 Play 的地雷</h2>
+    <ul>
+      <li><strong>在 Android 9 到 13 上，Health Connect 是一個獨立的 App。</strong>從 Android 14 開始才內建在系統裡。在那之前，<code>getSdkStatus()</code> 會告訴你它是沒裝還是需要更新，你要把使用者帶到它的 Play 商店頁面。</li>
+      <li><strong>你必須回應隱私權政策的 intent。</strong>Health Connect 的權限畫面會連到你的隱私權政策，你必須提供一個 activity 來處理：Android 13 以前是 <code>androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE</code>，Android 14 以上則是一個帶有 <code>HEALTH_PERMISSIONS</code> category、處理 <code>VIEW_PERMISSION_USAGE</code> 的 <code>activity-alias</code>，並用 <code>START_VIEW_PERMISSION_USAGE</code> 保護。HonorFit 的是一個半透明的 activity，在瀏覽器打開隱私權政策後就結束。</li>
+      <li><strong>Play 要你在上架前先填聲明。</strong>你讀取的每一種 Health Connect 資料類型，都要在 Play Console 的健康應用程式聲明裡申報並說明理由，而 Play 會審查它。要預留等待的時間。你的建置可能已經好了，還是會卡在那裡。</li>
+      <li><strong>很多手機的 Health Connect 裡根本沒有步數。</strong>要有東西寫入步數，像是 Google Fit、Samsung Health 或 Fitbit，步數才會出現。Android 上的零步數提示也會這樣說明。</li>
+    </ul>
+
+    <p>知道之後，這些都不難，只是分散在兩個平台的文件、兩套審查流程和一封退件信裡。如果你也在做封鎖工具，我也寫了<a href="../ios-screen-time-api-guide/">iOS Screen Time API 沒寫在文件裡的部分</a>。</p>
+
+    <div class="callout">
+      <p><strong>HonorFit Blocker</strong> 是 iPhone 和 Android 上的免費 App 封鎖工具。用伏地挺身、任何你選的運動，或是你的步數來賺螢幕使用時間。誠實制、不用鏡頭，資料都不會離開你的手機。</p>
+      <div class="stores">
+        <a href="https://honorfitapp.com/get/?c=blog-health-steps-zh-hant">免費下載 HonorFit</a>
+      </div>
+    </div>
+
+    <h2>延伸閱讀</h2>
+    <div class="readnext">
+      <a href="../ios-screen-time-api-guide/">iOS Screen Time API：文件沒告訴你的事 &rarr;</a>
+      <a href="../screen-time-api-wishlist/">我希望 Apple 修好 Screen Time API 的 3 件事 &rarr;</a>
+      <a href="../">所有文章 &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HonorFit Blocker</span>
+    <a href="../../">首頁</a>
+    <a href="../">部落格</a>
+    <a href="../../../support/">客服支援</a>
+    <a href="../../../privacy/">隱私權政策</a>
+    <span class="langs"><a href="../../../blog/react-native-step-count-healthkit-health-connect/" hreflang="en" lang="en">English</a><a href="../../../es/blog/react-native-step-count-healthkit-health-connect/" hreflang="es" lang="es">Español</a><a href="../../../pt-br/blog/react-native-step-count-healthkit-health-connect/" hreflang="pt-BR" lang="pt-BR">Português</a><a href="../../../de/blog/react-native-step-count-healthkit-health-connect/" hreflang="de" lang="de">Deutsch</a><a href="../../../fr/blog/react-native-step-count-healthkit-health-connect/" hreflang="fr" lang="fr">Français</a><a href="../../../it/blog/react-native-step-count-healthkit-health-connect/" hreflang="it" lang="it">Italiano</a><a href="../../../nl/blog/react-native-step-count-healthkit-health-connect/" hreflang="nl" lang="nl">Nederlands</a><a href="../../../pl/blog/react-native-step-count-healthkit-health-connect/" hreflang="pl" lang="pl">Polski</a><a href="../../../tr/blog/react-native-step-count-healthkit-health-connect/" hreflang="tr" lang="tr">Türkçe</a><a href="../../../id/blog/react-native-step-count-healthkit-health-connect/" hreflang="id" lang="id">Bahasa Indonesia</a><a href="../../../vi/blog/react-native-step-count-healthkit-health-connect/" hreflang="vi" lang="vi">Tiếng Việt</a><a href="../../../th/blog/react-native-step-count-healthkit-health-connect/" hreflang="th" lang="th">ไทย</a><a href="../../../ja/blog/react-native-step-count-healthkit-health-connect/" hreflang="ja" lang="ja">日本語</a><a href="../../../ko/blog/react-native-step-count-healthkit-health-connect/" hreflang="ko" lang="ko">한국어</a><a href="../../../zh-hans/blog/react-native-step-count-healthkit-health-connect/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="./" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">繁體中文</a><a href="../../../ar/blog/react-native-step-count-healthkit-health-connect/" hreflang="ar" lang="ar">العربية</a></span>
+  </div>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "434f652f52bb41bdb27125a749694863"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

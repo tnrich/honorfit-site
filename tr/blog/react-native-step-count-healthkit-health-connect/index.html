@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>React Native'de Apple Health ve Health Connect'ten Adım Sayısı Okumak | HonorFit</title>
+  <meta name="description" content="Yayındaki bir Expo uygulamasına adım eşitleme eklerken aldığım notlar: çift saymayan HealthKit ve Health Connect sorguları, adımların asla iki kez ödeme almamasını sağlayan bir watermark, sessiz okuma retleri ve App Store ile Play inceleme tuzakları.">
+  <link rel="canonical" href="https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="en" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="pt-BR" href="https://honorfitapp.com/pt-br/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="de" href="https://honorfitapp.com/de/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="fr" href="https://honorfitapp.com/fr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="it" href="https://honorfitapp.com/it/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="nl" href="https://honorfitapp.com/nl/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="pl" href="https://honorfitapp.com/pl/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="tr" href="https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="id" href="https://honorfitapp.com/id/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="vi" href="https://honorfitapp.com/vi/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="th" href="https://honorfitapp.com/th/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ja" href="https://honorfitapp.com/ja/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ko" href="https://honorfitapp.com/ko/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://honorfitapp.com/zh-hans/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://honorfitapp.com/zh-hant/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="ar" href="https://honorfitapp.com/ar/blog/react-native-step-count-healthkit-health-connect/">
+  <link rel="alternate" hreflang="x-default" href="https://honorfitapp.com/blog/react-native-step-count-healthkit-health-connect/">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="author" content="Thomas Willheim">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HonorFit Blocker">
+  <meta property="og:url" content="https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/">
+  <meta property="og:title" content="React Native'de Apple Health ve Health Connect'ten adım sayısı okumak">
+  <meta property="og:description" content="Çift saymayan sorgular, adımların asla iki kez ödeme almamasını sağlayan bir watermark ve inceleme tuzakları; yayındaki bir Expo uygulamasından.">
+  <meta property="og:image" content="https://honorfitapp.com/img/og.png">
+  <meta property="article:published_time" content="2026-12-02">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="React Native'de Apple Health ve Health Connect'ten adım sayısı okumak">
+  <meta name="twitter:description" content="Çift saymayan sorgular, adımların asla iki kez ödeme almamasını sağlayan bir watermark ve inceleme tuzakları; yayındaki bir Expo uygulamasından.">
+  <meta name="twitter:image" content="https://honorfitapp.com/img/og.png">
+  <meta name="apple-itunes-app" content="app-id=6802871620">
+  <link rel="icon" href="../../../img/favicon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <style>
+    .prose h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .prose p, .prose ul, .prose ol { margin-bottom: 14px; }
+    figure.single { max-width: 340px; margin: 18px auto 22px; }
+    figure.single img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 14px; }
+    figure.single figcaption { font-size: 0.85rem; color: var(--text-dim); margin-top: 8px; line-height: 1.45; text-align: center; }
+    .prose ol { padding-left: 24px; }
+    .prose pre { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0 20px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+    .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; color: var(--text); }
+    .toc { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; margin: 8px 0 28px; }
+    .toc strong { color: var(--text); }
+    .toc ol { margin: 8px 0 0; }
+    .toc li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "React Native'de Apple Health ve Health Connect'ten adım sayısı okumak",
+    "description": "Yayındaki bir Expo uygulamasına adım eşitleme eklerken aldığım notlar: çift saymayan HealthKit ve Health Connect sorguları, adımların asla iki kez ödeme almamasını sağlayan bir watermark, sessiz okuma retleri ve App Store ile Play inceleme tuzakları.",
+    "url": "https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/",
+    "mainEntityOfPage": "https://honorfitapp.com/tr/blog/react-native-step-count-healthkit-health-connect/",
+    "datePublished": "2026-12-02",
+    "dateModified": "2026-12-02",
+    "inLanguage": "tr",
+    "keywords": "React Native, Expo, HealthKit, Health Connect, adım sayısı, adım sayar, react-native-healthkit, react-native-health-connect, NSHealthUpdateUsageDescription, ITMS-90683",
+    "author": { "@type": "Person", "name": "Thomas Willheim", "url": "https://honorfitapp.com/" },
+    "publisher": { "@type": "Organization", "name": "HonorFit Blocker", "url": "https://honorfitapp.com/", "logo": { "@type": "ImageObject", "url": "https://honorfitapp.com/img/icon.png" } }
+  }
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="../../../img/icon.png" alt="">
+    <a class="brand" href="../../">HonorFit Blocker</a>
+    <a class="link" href="../">Blog</a>
+    <a class="link" href="../../../support/">Destek</a>
+    <a class="link" href="../../../privacy/">Gizlilik</a>
+  </div>
+</nav>
+
+<main class="prose">
+  <div class="wrap">
+    <h1>React Native'de Apple Health ve Health Connect'ten adım sayısı okumak</h1>
+    <p class="meta">Yayındaki bir Expo uygulamasına adım eşitleme eklerken öğrendiklerim. Yazan: Thomas Willheim &middot; 2 Aralık 2026</p>
+
+    <p>Egzersiz yaparak ekran süresi kazandığın bir uygulama engelleyici olan <a href="../../">HonorFit</a>'i yapıyorum (onur sistemi, kamera yok). 1.18.0'da adım sayını okuyup uygulama süresine çevirmeyi öğrendi: varsayılan olarak 1.000 adım 3 dakika kazandırıyor. Adım sayısı okumak iki satırlık bir özellik gibi geliyor. Sorgu kısmı gerçekten iki satır kadar; ama üstüne o sayıyla ne yapılacağına dair bir sürü karar ve her mağazada, belgelerin hiç bahsetmediği şeyler yüzünden seni reddedecek bir inceleme süreci geliyor.</p>
+    <p>Kullandığım yığın: Expo SDK 57, iOS'ta <a href="https://github.com/kingstinct/react-native-healthkit"><code>@kingstinct/react-native-healthkit</code></a> ve Android'de <a href="https://github.com/matinzd/react-native-health-connect"><code>react-native-health-connect</code></a>; ikisi de tek bir küçük <code>steps.ts</code> modülünün arkasında.</p>
+
+    <figure class="single">
+      <img src="../../../img/blog/tr/honorfit-steps-settings.webp" alt="HonorFit Ayarları’ndaki Adımlar kartı: Sağlık’tan adım eşitleme açık, 1.000 adım başına 3 dakika, bugün 5.000 adım eşitlendi" width="660" height="446" loading="lazy">
+      <figcaption>Kullanıcının gördüğü: Ayarlar’daki Adımlar kartı.</figcaption>
+    </figure>
+
+    <div class="toc">
+      <strong>İçindekiler</strong>
+      <ol>
+        <li><a href="#import">Native modülü en üstte import etme</a></li>
+        <li><a href="#query">Örnekleri değil, toplamı iste</a></li>
+        <li><a href="#watermark">Adımların asla iki kez ödeme almaması için bir watermark</a></li>
+        <li><a href="#denied">iOS sana asla &ldquo;hayır&rdquo; demez</a></li>
+        <li><a href="#when">Ne zaman okumalı</a></li>
+        <li><a href="#appstore">App Store tuzakları</a></li>
+        <li><a href="#play">Health Connect ve Play tuzakları</a></li>
+      </ol>
+    </div>
+
+    <h2 id="import">Native modülü en üstte import etme</h2>
+    <p>HealthKit bağlamaları Nitro modülleri ve native nesnelerini JS modülü yüklendiğinde oluşturuyorlar. Modülü içermeyen herhangi bir binary bu import'u çalıştırırsa (mesela geçen hafta derlediğin bir dev client), uygulama açılışta çöküyor. <code>react-native-health-connect</code> da TurboModule'ü yoksa benzer şekilde import sırasında hata fırlatıyor.</p>
+    <p>Bu yüzden ikisi de sonucu önbelleğe alan tembel (lazy) bir <code>require</code>'ın arkasında ve her çağıran taraf &ldquo;modül yok&rdquo; durumunu &ldquo;bu cihazda Apple Health yok&rdquo; durumuyla aynı şekilde ele alıyor (Android, Apple Health'i olmayan iPad'ler, eski binary'ler):</p>
+<pre><code>import type * as HealthKitModule from '@kingstinct/react-native-healthkit';
+type HealthKit = typeof HealthKitModule;
+
+let healthKit: HealthKit | null | undefined;
+
+function kit(): HealthKit | null {
+  if (healthKit !== undefined) return healthKit;
+  healthKit = null;
+  if (Platform.OS !== 'ios') return null;
+  try {
+    const mod = require('@kingstinct/react-native-healthkit') as HealthKit;
+    if (mod.isHealthDataAvailable()) healthKit = mod;
+  } catch {
+    // Binary without the HealthKit module.
+  }
+  return healthKit;
+}</code></pre>
+    <p><code>import type</code> hiçbir şey yüklemeden tam tiplemeyi koruyor. Bir yan etkisi var: Bun'ın <code>mock.module</code>'ü düz bir <code>require</code>'ı yakalamıyor, bu yüzden modül birim testler için minik bir <code>setHealthKitForTesting()</code> dışa aktarıyor.</p>
+
+    <h2 id="query">Örnekleri değil, toplamı iste</h2>
+    <p>Biri Apple Watch takıyorsa, aynı yürüyüşün adımlarını hem iPhone hem de Watch kaydediyor. Ham örnekleri toplarsan yürüyüşü iki kez sayarsın. İki platformda da çakışan kaynakları senin yerine tekilleştiren bir toplama (aggregate) sorgusu var, onu kullan:</p>
+<pre><code>// iOS: HealthKit statistics query
+const result = await hk.queryStatisticsForQuantity(
+  'HKQuantityTypeIdentifierStepCount', ['cumulativeSum'],
+  { filter: { date: { startDate, endDate } }, unit: 'count' });
+const steps = Math.floor(result.sumQuantity?.quantity ?? 0);
+
+// Android: Health Connect aggregate
+const result = await hc.aggregateRecord({
+  recordType: 'Steps',
+  timeRangeFilter: { operator: 'between',
+    startTime: startDate.toISOString(), endTime: endDate.toISOString() },
+});
+const steps = Math.floor(result.COUNT_TOTAL ?? 0);</code></pre>
+    <p>İkisi de aynı <code>(start, end) =&gt; Promise&lt;number&gt;</code> okuyucusunun arkasında, yani bu noktadan sonraki her şey platformdan bağımsız.</p>
+
+    <h2 id="watermark">Adımların asla iki kez ödeme almaması için bir watermark</h2>
+    <p>Asıl cevaplaman gereken soru &ldquo;bugün kaç adım?&rdquo; değil, &ldquo;henüz kaç adımın ödemesini yapmadım?&rdquo; sorusu. HonorFit küçük bir kayıt tutuyor:</p>
+<pre><code>stepsCredited: { day: '2026-11-17', steps: 6412 }</code></pre>
+    <p>Her eşitleme bugünün gece yarısından şu ana kadarki toplamını okuyor, <code>total - stepsCredited.steps</code> kadarını (asla negatif değil) hesaba yazıyor ve watermark'ı yukarı taşıyor. Yeni bir gün sıfırdan başlıyor. Bu sana bedavaya birkaç güzel özellik veriyor:</p>
+    <ul>
+      <li><strong>Yeniden eşitlemek zararsız.</strong> Art arda on kez eşitle, yine bir kez ödeme alırsın.</li>
+      <li><strong>Özelliği açmadan önce attığın adımlar da</strong> bugün için sayılıyor; insanlar da bunu bekliyor.</li>
+      <li><strong>Geç gelen veri daha sonra ödeniyor.</strong> Adımlarını bir saat gecikmeyle eşitleyen bir Watch sadece bir sonraki toplamı büyütüyor.</li>
+    </ul>
+    <p>Tek boşluk gece yarısı. Son eşitleme saat 21.00'de, bir sonraki de ertesi sabah olduysa, 21.00 ile gece yarısı arasındaki adımlar kaybolurdu. Bu yüzden watermark'ın günü dünse, eşitleme önce dünün tam toplamını okuyup farkı düne yazıyor. Daha eski günlere dokunulmuyor, çünkü boşluk olabilecek tek gün en son eşitleme yapılan gün.</p>
+    <p>Burada iki ürün kararı da var. Ücretsiz sürümde birikim 2 saatle sınırlı. Bu sınırı aşacak adımlar yine de ödenmiş olarak işaretleniyor; böylece dolu bir birikim, sonradan tahsil edeceğin bir alacağa dönüşmüyor. Ve eş zamanlı çağrılar (uygulamanın ön plana gelmesi ve aynı anda bir ayarlar ekranının odaklanması) devam eden tek bir promise'i paylaşıyor; böylece watermark, yazılmadan önce asla iki kez okunmuyor.</p>
+
+    <h2 id="denied">iOS sana asla &ldquo;hayır&rdquo; demez</h2>
+    <p>Bu, gizlilik için bilerek böyle: HealthKit, kullanıcının <em>okuma</em> iznini reddedip reddetmediğini bir uygulamaya söylemiyor, çünkü bu bile bir şey sızdırırdı. <code>requestAuthorization</code> her durumda başarıyla dönüyor, izin ekranı yalnızca bir kez gösteriliyor ve reddedilmiş bir okuma, sıfır adımlı bir gün gibi görünüyor.</p>
+    <p>Yani &ldquo;izin reddedildi&rdquo; gösteremezsin. HonorFit'in onun yerine yaptığı şey şu: özellik açıldıktan sonraki ilk eşitleme sıfır adım bulursa, düzeltmenin tam yolunu gösteren bir ipucu çıkarıyor (Sağlık uygulaması &rarr; profil resmi &rarr; Uygulamalar &rarr; HonorFit &rarr; Adımlar) ve Ayarlar ekranı odağı her geri aldığında tekrar kontrol ediyor; yani Sağlık uygulamasından dönünce ipucu kayboluyor.</p>
+    <p>Health Connect bunun tam tersi. <code>requestPermission</code> neyin verildiğini döndürüyor, böylece Android'de neyin yanlış olduğunu tam olarak söyleyebilirsin: Health Connect yok ya da güncel değil, veya Adımlar reddedildi. Bir püf noktası: iki retten sonra Health Connect izin ekranını hiç göstermemeye başlıyor; geri dönmenin tek yolu Health Connect'in kendi ayarlarını açan bir düğme.</p>
+
+    <h2 id="when">Ne zaman okumalı</h2>
+    <p>HonorFit adımları uygulama ön plana geldiğinde ve açık kaldığı sürece her 60 saniyede bir okuyor. Arka planda bilerek okumuyor:</p>
+    <ul>
+      <li>Health Connect, ayrı arka plan okuma iznini de istemedikleri sürece uygulamaların yalnızca ön plandayken okumasına izin veriyor. Bu da çok az kazanç için korkutucu bir izin daha demek.</li>
+      <li>HealthKit verileri telefon kilitliyken korunuyor, yani arka plan okumaları tam çalışacakları anda başarısız oluyor.</li>
+      <li>Bir engelleyici için zaten önemli olan an ön plan. Süren bittiğinde yürüyüşünü eşitleyen şey HonorFit'i açmak (kalkandan ya da kilit overlay'inden); böylece süre tam istediğin anda ortaya çıkıyor.</li>
+    </ul>
+    <p>Hata fırlatan her okuma sadece null döndürüyor ve bir sonraki ön plana gelişte yeniden deneniyor.</p>
+
+    <h2 id="appstore">App Store tuzakları</h2>
+    <h3>Hiç yazmasan bile &ldquo;update&rdquo; amaç metnine ihtiyacın var</h3>
+    <p>HonorFit yalnızca adımları okuyor. <code>NSHealthShareUsageDescription</code>'ı ayarladım ve build sorunsuz yüklendi. Sonra App Store Connect, <code>NSHealthUpdateUsageDescription</code> için <strong>ITMS-90683: Missing purpose string in Info.plist</strong> e-postası gönderdi ve build kullanılamaz hâle geldi. Anladığım kadarıyla otomatik kontrol, binary'de HealthKit olduğu anda, gerçekte ne istediğinden bağımsız olarak iki metni de istiyor. Ben de dürüst bir tane ekledim:</p>
+<pre><code>["@kingstinct/react-native-healthkit", {
+  "NSHealthShareUsageDescription": "HonorFit reads your step count so your steps can earn app time. Your health data never leaves your iPhone.",
+  "NSHealthUpdateUsageDescription": "HonorFit never writes to Apple Health. It only reads your step count so your steps can earn app time.",
+  "background": false
+}]</code></pre>
+    <p><code>background: false</code>, eklentinin HealthKit arka plan teslimi (background delivery) entitlement'ını eklemesini engelliyor; yalnızca ön planda okuyan bir uygulamanın buna ihtiyacı yok.</p>
+    <h3>Capability'nin önce bundle ID'de açık olması gerekiyor</h3>
+    <p>Eklentiyi ekledikten sonraki ilk EAS production build'i imzalama aşamasında başarısız oldu: provisioning profile HealthKit'i içermiyordu. Uygulamadaki entitlement yetmedi. Capability'nin Developer portalında App ID için açılması (ya da App Store Connect API'sinin <code>bundleIdCapabilities</code> endpoint'iyle), ardından profilin yeniden oluşturulması gerekiyor. Extension target'ları olan bir uygulamada buna yalnızca ana uygulamanın bundle ID'si ihtiyaç duyuyor.</p>
+    <h3>İnceleyiciye nerede olduğunu söyle</h3>
+    <p>Adım eşitleme varsayılan olarak kapalı ve Ayarlar'da duruyor, bu yüzden inceleme notları tam olarak nerede olduğunu ve yalnızca Adımlar'ı okuduğunu söylüyor. Ayrıca gizlilik politikanı ve App Privacy cevaplarını göndermeden önce güncelle, sonra değil.</p>
+
+    <h2 id="play">Health Connect ve Play tuzakları</h2>
+    <ul>
+      <li><strong>Android 9 ile 13 arasında Health Connect ayrı bir uygulama.</strong> Android 14'ten itibaren işletim sistemine yerleşik. Ondan önce <code>getSdkStatus()</code> sana eksik mi yoksa güncelleme mi gerektiğini söylüyor; sen de kullanıcıyı Play Store sayfasına gönderiyorsun.</li>
+      <li><strong>Gizlilik politikası intent'ine cevap vermek zorundasın.</strong> Health Connect'in izin ekranı gizlilik politikana bağlantı veriyor ve bunun için bir activity sağlaman gerekiyor: Android 13'e kadar <code>androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE</code>, Android 14+'ta ise <code>START_VIEW_PERMISSION_USAGE</code> ile korunan, <code>HEALTH_PERMISSIONS</code> kategorili, <code>VIEW_PERMISSION_USAGE</code> için bir <code>activity-alias</code>. HonorFit'inki, politikayı tarayıcıda açıp kapanan şeffaf bir activity.</li>
+      <li><strong>Play, yayına çıkmadan önce bir beyan istiyor.</strong> Okuduğun her Health Connect veri türünün Play Console'daki sağlık uygulamaları beyanında bildirilmesi ve gerekçelendirilmesi gerekiyor ve Play bunu inceliyor. Bu bekleyişi hesaba kat. Build'in hazır olup yine de orada bekleyebilir.</li>
+      <li><strong>Birçok telefonda Health Connect'te hiç adım yok.</strong> Adımlar yalnızca bir şey onları yazarsa görünüyor: Google Fit, Samsung Health ya da Fitbit gibi. Android'deki sıfır adım ipucu da bunu söylüyor.</li>
+    </ul>
+
+    <p>Bunların hiçbiri bir kez öğrendikten sonra zor değil. Sadece iki platformun belgelerine, iki inceleme sürecine ve bir ret e-postasına dağılmış durumda. Sen de bir engelleyici yapıyorsan, <a href="../ios-screen-time-api-guide/">iOS Screen Time API'sinin belgelenmemiş kısımlarını</a> da yazdım.</p>
+
+    <div class="callout">
+      <p><strong>HonorFit Blocker</strong>, iPhone ve Android için ücretsiz bir uygulama engelleyici. Ekran süresini şınavla, seçtiğin herhangi bir egzersizle ya da adımlarınla kazan. Onur sistemi, kamera yok, hiçbir şey telefonundan çıkmıyor.</p>
+      <div class="stores">
+        <a href="https://honorfitapp.com/get/?c=blog-health-steps-tr">HonorFit'i ücretsiz indir</a>
+      </div>
+    </div>
+
+    <h2>Okumaya devam et</h2>
+    <div class="readnext">
+      <a href="../ios-screen-time-api-guide/">Screen Time API'si: belgelerin söylemedikleri &rarr;</a>
+      <a href="../screen-time-api-wishlist/">Screen Time API'sinde Apple'ın düzeltmesini istediğim 3 şey &rarr;</a>
+      <a href="../">Tüm yazılar &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HonorFit Blocker</span>
+    <a href="../../">Ana sayfa</a>
+    <a href="../">Blog</a>
+    <a href="../../../support/">Destek</a>
+    <a href="../../../privacy/">Gizlilik Politikası</a>
+    <span class="langs"><a href="../../../blog/react-native-step-count-healthkit-health-connect/" hreflang="en" lang="en">English</a><a href="../../../es/blog/react-native-step-count-healthkit-health-connect/" hreflang="es" lang="es">Español</a><a href="../../../pt-br/blog/react-native-step-count-healthkit-health-connect/" hreflang="pt-BR" lang="pt-BR">Português</a><a href="../../../de/blog/react-native-step-count-healthkit-health-connect/" hreflang="de" lang="de">Deutsch</a><a href="../../../fr/blog/react-native-step-count-healthkit-health-connect/" hreflang="fr" lang="fr">Français</a><a href="../../../it/blog/react-native-step-count-healthkit-health-connect/" hreflang="it" lang="it">Italiano</a><a href="../../../nl/blog/react-native-step-count-healthkit-health-connect/" hreflang="nl" lang="nl">Nederlands</a><a href="../../../pl/blog/react-native-step-count-healthkit-health-connect/" hreflang="pl" lang="pl">Polski</a><a href="./" hreflang="tr" lang="tr" aria-current="page">Türkçe</a><a href="../../../id/blog/react-native-step-count-healthkit-health-connect/" hreflang="id" lang="id">Bahasa Indonesia</a><a href="../../../vi/blog/react-native-step-count-healthkit-health-connect/" hreflang="vi" lang="vi">Tiếng Việt</a><a href="../../../th/blog/react-native-step-count-healthkit-health-connect/" hreflang="th" lang="th">ไทย</a><a href="../../../ja/blog/react-native-step-count-healthkit-health-connect/" hreflang="ja" lang="ja">日本語</a><a href="../../../ko/blog/react-native-step-count-healthkit-health-connect/" hreflang="ko" lang="ko">한국어</a><a href="../../../zh-hans/blog/react-native-step-count-healthkit-health-connect/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="../../../zh-hant/blog/react-native-step-count-healthkit-health-connect/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="../../../ar/blog/react-native-step-count-healthkit-health-connect/" hreflang="ar" lang="ar">العربية</a></span>
+  </div>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "434f652f52bb41bdb27125a749694863"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

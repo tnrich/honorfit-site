@@ -74,6 +74,7 @@ const PAGES = [
   'partners/',
   'blog/affiliate-codes-without-a-backend/',
   'blog/how-much-screen-time-per-rep/',
+  'blog/react-native-step-count-healthkit-health-connect/',
 ];
 
 // "View in your language" banner text, keyed by hreflang.
