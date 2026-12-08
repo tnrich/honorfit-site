@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>カスタムネイティブモジュール入りのアプリをExpo SDK 52から57へ：壊れたこと｜HonorFit</title>
+  <meta name="description" content="ローカルのKotlinモジュールを持つアプリで、Expo SDKを5つ一気に上げた記録（React Native 0.76→0.86、React 19、Reanimated 4）：reified型のクラッシュ、GradleのMetaspace OOM、local.propertiesを消すprebuild、ライブラリのAPI変更、16 KBページサイズ対応の確認。">
+  <link rel="canonical" href="https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="en" href="https://honorfitapp.com/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="pt-BR" href="https://honorfitapp.com/pt-br/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="de" href="https://honorfitapp.com/de/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="fr" href="https://honorfitapp.com/fr/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="it" href="https://honorfitapp.com/it/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="nl" href="https://honorfitapp.com/nl/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="pl" href="https://honorfitapp.com/pl/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="tr" href="https://honorfitapp.com/tr/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="id" href="https://honorfitapp.com/id/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="vi" href="https://honorfitapp.com/vi/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="th" href="https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ja" href="https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ko" href="https://honorfitapp.com/ko/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://honorfitapp.com/zh-hans/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ar" href="https://honorfitapp.com/ar/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="x-default" href="https://honorfitapp.com/blog/expo-sdk-57-upgrade-native-modules/">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="author" content="Thomas Willheim">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HonorFit Blocker">
+  <meta property="og:url" content="https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/">
+  <meta property="og:title" content="カスタムネイティブモジュール入りのアプリをExpo SDK 52から57へ">
+  <meta property="og:description" content="ローカルのKotlinモジュールを持つアプリで、SDKを5つ一気に上げました。壊れたことと、その直し方。">
+  <meta property="og:image" content="https://honorfitapp.com/img/og.png">
+  <meta property="article:published_time" content="2026-12-08">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="カスタムネイティブモジュール入りのアプリをExpo SDK 52から57へ">
+  <meta name="twitter:description" content="ローカルのKotlinモジュールを持つアプリで、SDKを5つ一気に上げました。壊れたことと、その直し方。">
+  <meta name="twitter:image" content="https://honorfitapp.com/img/og.png">
+  <meta name="apple-itunes-app" content="app-id=6802871620">
+  <link rel="icon" href="../../../img/favicon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <style>
+    .prose h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .prose p, .prose ul, .prose ol { margin-bottom: 14px; }
+    .prose ol { padding-left: 24px; }
+    .prose pre { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0 20px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+    .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; color: var(--text); }
+    .toc { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; margin: 8px 0 28px; }
+    .toc strong { color: var(--text); }
+    .toc ol { margin: 8px 0 0; }
+    .toc li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+    .table-scroll { overflow-x: auto; margin: 14px 0 20px; }
+    .prose table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+    .prose th, .prose td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--text-dim); }
+    .prose th { color: var(--text); background: var(--bg-raised); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "カスタムネイティブモジュール入りのアプリをExpo SDK 52から57へ：壊れたこと",
+    "description": "ローカルのKotlinモジュールを持つアプリで、Expo SDKを5つ一気に上げた記録：reified型のクラッシュ、GradleのMetaspace OOM、local.propertiesを消すprebuild、ライブラリのAPI変更、16 KBページサイズ対応の確認。",
+    "url": "https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/",
+    "mainEntityOfPage": "https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08",
+    "inLanguage": "ja",
+    "keywords": "Expo SDK 57, Expo アップグレード, React Native 0.86, expo-module-gradle-plugin, reified型パラメータ, 16 KBページサイズ, expo-iap, react-native-mmkv",
+    "author": { "@type": "Person", "name": "Thomas Willheim", "url": "https://honorfitapp.com/" },
+    "publisher": { "@type": "Organization", "name": "HonorFit Blocker", "url": "https://honorfitapp.com/", "logo": { "@type": "ImageObject", "url": "https://honorfitapp.com/img/icon.png" } }
+  }
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="../../../img/icon.png" alt="">
+    <a class="brand" href="../../">HonorFit Blocker</a>
+    <a class="link" href="../">ブログ</a>
+    <a class="link" href="../../../support/">サポート</a>
+    <a class="link" href="../../../privacy/">プライバシー</a>
+  </div>
+</nav>
+
+<main class="prose">
+  <div class="wrap">
+    <h1>カスタムネイティブモジュール入りのアプリをExpo SDK 52から57へ：壊れたこと</h1>
+    <p class="meta">ローカルのKotlinモジュールを持つアプリで、SDKを5つ一気に。Thomas Willheim &middot; 2026年12月8日</p>
+
+    <p>僕は<a href="../../">HonorFit</a>というアプリブロッカーを作っています。腕立て伏せをするとスクリーンタイムを稼げるアプリです。Expoアプリですが、シンプルではありません。数百行のKotlin（フォアグラウンドサービス、オーバーレイウィンドウ、起動時のレシーバー）を持つローカルのExpoモジュール、Screen Time API用の3つのiOSアプリExtension、アプリ内課金、MMKVストレージが入っています。</p>
+    <p>この夏の時点では、まだSDK 52でした。Google Playの16 KBページサイズ要件とターゲットSDKの期限があって、アップグレードは避けられません。そこで、52から57へ一気に上げました。壊れたものを、だいたいハマった順に紹介します。</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>変更前</th><th>変更後</th></tr></thead>
+        <tbody>
+          <tr><td>Expo SDK</td><td>52</td><td>57</td></tr>
+          <tr><td>React Native</td><td>0.76.9</td><td>0.86.2</td></tr>
+          <tr><td>React</td><td>18.3.1</td><td>19.2.3</td></tr>
+          <tr><td>Reanimated</td><td>3.16</td><td>4（＋<code>react-native-worklets</code>）</td></tr>
+          <tr><td>react-native-mmkv</td><td>3.3</td><td>4.3（Nitro）</td></tr>
+          <tr><td>expo-iap</td><td>2.9.7</td><td>5.3.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="toc">
+      <strong>目次</strong>
+      <ol>
+        <li><a href="#reified">ローカルモジュールが起動時にクラッシュする</a></li>
+        <li><a href="#gradle">GradleのMetaspaceが足りなくなる</a></li>
+        <li><a href="#prebuild">prebuildがlocal.propertiesを消す</a></li>
+        <li><a href="#libs">ライブラリのAPI変更</a></li>
+        <li><a href="#lint">古いコードに新しいlintルール</a></li>
+        <li><a href="#deleted">消せたもの</a></li>
+        <li><a href="#16kb">16 KBページサイズ対応の確認</a></li>
+        <li><a href="#e2e">E2Eテスト</a></li>
+      </ol>
+    </div>
+
+    <h2 id="reified">ローカルモジュールが起動時にクラッシュする</h2>
+    <p>ビルドはすべて通りました。ところが、Androidアプリが起動時にこれで落ちました。</p>
+<pre><code>This function has a reified type parameter and thus can only be inlined at compilation time</code></pre>
+    <p>スタックトレースは、すべてのExpoモジュールが使うKotlin DSLである<code>ModuleDefinition</code>の中を指していました。僕のモジュールの<code>build.gradle</code>は、まだ古いやり方でexpo-modules-coreを取り込んでいたんです。</p>
+<pre><code>def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useDefaultAndroidSdkVersions()</code></pre>
+    <p>この書き方でもまだコンパイルは通りますが、新しいexpo-modules-coreが前提としているKotlinコンパイラプラグインがスキップされます。そのため、DSLのreifiedマーカーがバイトコードに残り、モジュールの登録時に例外を投げます。直し方はGradleプラグインを使うことで、SDKバージョンやcoreの依存関係もこれが面倒を見てくれます。</p>
+<pre><code>plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}</code></pre>
+    <p>何世代も前のSDKで生成したローカルモジュールがあるなら、まずここを確認してください。ビルド時には何も警告されません。</p>
+
+    <h2 id="gradle">GradleのMetaspaceが足りなくなる</h2>
+    <p>リリースビルドが、KSPと<code>lintVitalRelease</code>で<code>OutOfMemoryError: Metaspace</code>を出して失敗するようになりました。テンプレートの<code>-Xmx2048m -XX:MaxMetaspaceSize=512m</code>では、ネイティブライブラリがいくつか入ったRN 0.86にはとても足りないんです。<code>-Xmx4096m -XX:MaxMetaspaceSize=1536m</code>に上げました。</p>
+    <p>落とし穴：<code>android/</code>は生成物なので、<code>android/gradle.properties</code>に書いた修正は次の<code>expo prebuild --clean</code>で消えます。代わりに<code>~/.gradle/gradle.properties</code>に書きましょう。Gradleではユーザーレベルのファイルがプロジェクトのものより優先され、prebuildがそれに触れることもありません。</p>
+
+    <h2 id="prebuild">prebuildがlocal.propertiesを消す</h2>
+    <p>SDK 57の<code>expo prebuild</code>は、デフォルトでネイティブディレクトリをクリアします。古いネイティブコードは謎のバグの定番の原因なので、それ自体はいいことです。でも<code>android/local.properties</code>も消えるので、次のローカルビルドが「SDK location not found」で失敗します。prebuildのたびに作り直しましょう（またはシェルで<code>ANDROID_HOME</code>を設定しておきます）。</p>
+<pre><code>echo "sdk.dir=$HOME/Library/Android/sdk" &gt; android/local.properties</code></pre>
+    <p>iOSでも、Extensionのentitlementファイルのような生成物は同じです。<code>ios/</code>や<code>android/</code>の中を手で編集していたら、それは消えます。先にconfig pluginに移しておきましょう。</p>
+
+    <h2 id="libs">ライブラリのAPI変更</h2>
+    <h3>expo-iap 2から5へ</h3>
+    <p>以前の課金ライブラリがPlay Billing 7から先に進まなかったので、その前にexpo-iapへ移行していました。5.xに上げると、いろいろな名前が変わりました。</p>
+    <ul>
+      <li>商品タイプ<code>'inapp'</code>は<code>'in-app'</code>に。</li>
+      <li>プラットフォームごとのリクエストキーは<code>ios</code> / <code>android</code>から<code>apple</code> / <code>google</code>に。</li>
+      <li>Androidのサブスクリプションのオファートークンは<code>subscriptionOfferDetailsAndroid[0].offerToken</code>から<code>subscriptionOffers[0].offerTokenAndroid</code>に移り、<code>displayPrice</code>は両プラットフォームで使えるようになりました。</li>
+      <li><code>fetchProducts</code>は<code>null</code>を返すことがあるので、<code>const [p] = await fetchProducts(...)</code>には<code>?? []</code>が必要です。</li>
+    </ul>
+    <p>ほとんどはTypeScriptが指摘してくれます。nullになりうる戻り値だけは、自分でgrepして探しましょう。</p>
+    <h3>react-native-mmkv 3から4へ</h3>
+    <p>v4はNitroモジュールです。<code>new MMKV({ id })</code>は<code>createMMKV({ id })</code>に、<code>storage.delete(key)</code>は<code>storage.remove(key)</code>になりました。リリースする前に、実機で古いビルドの上からアップグレード版をインストールして、既存のデータがちゃんと読み込めるか確認してください。</p>
+    <h3>expo-notifications</h3>
+    <p>通知ハンドラーの<code>shouldShowAlert</code>がなくなりました。今は<code>shouldShowBanner</code>と<code>shouldShowList</code>なので、バナーを出さずに通知センターにだけ表示できます。控えめなカウントダウン通知にほしかったのは、まさにそれです。</p>
+
+    <h2 id="lint">古いコードに新しいlintルール</h2>
+    <p><code>eslint-config-expo</code>はESLint 9のflat configになり、新しい<code>react-hooks</code>ルールが入りました。<code>set-state-in-effect</code>と<code>refs</code>（レンダー中にrefを読まない）です。僕の回数ホイールのコンポーネントは、何か所かで両方に違反していました。アプリでいちばん繊細なコンポーネントを、SDK 5つ分のジャンプと同じ変更で書き直したくはなかったので、今のところこれらのルールは警告にして、理由をコメントに書いてあります。</p>
+<pre><code>// eslint.config.js
+module.exports = defineConfig([
+  expoConfig,
+  { ignores: ['dist/*'] },
+  {
+    // Pre-SDK-57 code predates these rules. Warn until the rep wheel is reworked.
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react/no-unescaped-entities': 'warn',
+    },
+  },
+]);</code></pre>
+
+    <h2 id="deleted">消せたもの</h2>
+    <p>大きなアップグレードでいちばんうれしいのは、いらなくなる回避策です。</p>
+    <ul>
+      <li><strong>Xcode 26での<code>fmt</code> podのためのpostinstallパッチ。</strong>アップグレード後のReact Nativeは、これなしでビルドできます。</li>
+      <li><strong>Playの期限に合わせた設定（ターゲットSDK 36など）を強制するconfig plugin。</strong>SDK 57のデフォルトがすでにターゲットSDK 36なので、<code>expo-build-properties</code>から明示的な<code>compileSdkVersion</code>、<code>targetSdkVersion</code>、<code>kotlinVersion</code>も外しました。</li>
+      <li><strong><code>newArchEnabled: true</code>。</strong>New Architectureはもうオプションではないので、このフラグはただのノイズです。</li>
+    </ul>
+
+    <h2 id="16kb">16 KBページサイズ対応の確認</h2>
+    <p>これがアップグレード全体の理由だったので、信じるだけでなく証拠がほしかった。リリースビルドで2つ確認します。まず、すべてのネイティブライブラリのLOADセグメントが16 KB（<code>2**14</code>）にアラインされていること。</p>
+<pre><code>unzip -o app-release.apk 'lib/arm64-v8a/*' -d /tmp/apk
+for so in /tmp/apk/lib/arm64-v8a/*.so; do
+  llvm-objdump -p "$so" | grep LOAD | grep -v '2\*\*14' &amp;&amp; echo "BAD: $so"
+done</code></pre>
+    <p>次に、APK自体が16 KBページ向けにzipalignされていること。</p>
+<pre><code>zipalign -c -P 16 -v 4 app-release.apk</code></pre>
+    <p>SDK 57では、追加の設定なしで両方とも通りました。僕のKotlinモジュールも含めてです（C++を含まないので、そもそも間違えようがありません）。</p>
+
+    <h2 id="e2e">E2Eテスト</h2>
+    <p>Maestroのテストスイートが、さらに2つ見つけてくれました。</p>
+    <ul>
+      <li><strong>縦スクロールで回数ホイールが回ってしまう。</strong>ホイールは横スクロールのビューで、Maestroの<code>scrollUntilVisible</code>のスワイプがその上に当たり、回数がランダムな数字にセットされていました。今のフローは、すでに画面に出ているホイールしかタップしません。</li>
+      <li><strong>エミュレーターでのコールドスタートが遅くなった。</strong>実行の最初のステップがたまにタイムアウトするくらいです。再実行すれば通ります。主にエミュレーターが忙しいときに起きる問題なので、スイートはほかに何も動かしていないときに実行しています。</li>
+    </ul>
+    <p>SDKを5つ一気に上げるのを、またやるか？ローカルモジュールがひとつのアプリなら、やります。あいだのSDKのchangelogを全部読んで、まずGradleプラグインを直せば、あとは名前の変更のリストです。ネイティブコードがもっと多いなら、1つずつ上げると思います。</p>
+    <p>自分でもブロッカーを作っているなら、<a href="../ios-screen-time-api-guide/">iOS Screen Time APIのドキュメントにない部分</a>もまとめています。</p>
+
+    <div class="callout">
+      <p><strong>HonorFit Blocker</strong>は、iPhoneとAndroid向けの無料アプリブロッカーです。腕立て伏せや好きなエクササイズでスクリーンタイムを稼げます。自己申告制で、カメラは使わず、データはスマホの外に出ません。</p>
+      <div class="stores">
+        <a href="https://honorfitapp.com/get/?c=blog-expo-57-ja">HonorFitを無料で入手</a>
+      </div>
+    </div>
+
+    <h2>あわせて読みたい</h2>
+    <div class="readnext">
+      <a href="../ios-screen-time-api-guide/">Screen Time API：Appleのドキュメントに書かれていないこと &rarr;</a>
+      <a href="../screen-time-api-wishlist/">Screen Time APIでAppleに直してほしい3つのこと &rarr;</a>
+      <a href="../">すべての記事 &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HonorFit Blocker</span>
+    <a href="../../">ホーム</a>
+    <a href="../">ブログ</a>
+    <a href="../../../support/">サポート</a>
+    <a href="../../../privacy/">プライバシーポリシー</a>
+    <span class="langs"><a href="../../../blog/expo-sdk-57-upgrade-native-modules/" hreflang="en" lang="en">English</a><a href="../../../es/blog/expo-sdk-57-upgrade-native-modules/" hreflang="es" lang="es">Español</a><a href="../../../pt-br/blog/expo-sdk-57-upgrade-native-modules/" hreflang="pt-BR" lang="pt-BR">Português</a><a href="../../../de/blog/expo-sdk-57-upgrade-native-modules/" hreflang="de" lang="de">Deutsch</a><a href="../../../fr/blog/expo-sdk-57-upgrade-native-modules/" hreflang="fr" lang="fr">Français</a><a href="../../../it/blog/expo-sdk-57-upgrade-native-modules/" hreflang="it" lang="it">Italiano</a><a href="../../../nl/blog/expo-sdk-57-upgrade-native-modules/" hreflang="nl" lang="nl">Nederlands</a><a href="../../../pl/blog/expo-sdk-57-upgrade-native-modules/" hreflang="pl" lang="pl">Polski</a><a href="../../../tr/blog/expo-sdk-57-upgrade-native-modules/" hreflang="tr" lang="tr">Türkçe</a><a href="../../../id/blog/expo-sdk-57-upgrade-native-modules/" hreflang="id" lang="id">Bahasa Indonesia</a><a href="../../../vi/blog/expo-sdk-57-upgrade-native-modules/" hreflang="vi" lang="vi">Tiếng Việt</a><a href="../../../th/blog/expo-sdk-57-upgrade-native-modules/" hreflang="th" lang="th">ไทย</a><a href="./" hreflang="ja" lang="ja" aria-current="page">日本語</a><a href="../../../ko/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ko" lang="ko">한국어</a><a href="../../../zh-hans/blog/expo-sdk-57-upgrade-native-modules/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="../../../zh-hant/blog/expo-sdk-57-upgrade-native-modules/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="../../../ar/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ar" lang="ar">العربية</a></span>
+  </div>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "434f652f52bb41bdb27125a749694863"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

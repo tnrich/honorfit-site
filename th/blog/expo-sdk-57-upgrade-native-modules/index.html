@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>อัปเกรด Expo SDK 52 เป็น 57 พร้อม native module ที่เขียนเอง: อะไรพังบ้าง | HonorFit</title>
+  <meta name="description" content="กระโดดข้าม Expo SDK ห้าเวอร์ชันในครั้งเดียว (React Native 0.76 เป็น 0.86, React 19, Reanimated 4) ในแอปที่มี Kotlin module แบบ local: crash เรื่อง reified type, Gradle Metaspace OOM, prebuild ลบ local.properties, API ของไลบรารีที่เปลี่ยน และการตรวจว่ารองรับ page size 16 KB">
+  <link rel="canonical" href="https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="en" href="https://honorfitapp.com/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="pt-BR" href="https://honorfitapp.com/pt-br/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="de" href="https://honorfitapp.com/de/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="fr" href="https://honorfitapp.com/fr/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="it" href="https://honorfitapp.com/it/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="nl" href="https://honorfitapp.com/nl/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="pl" href="https://honorfitapp.com/pl/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="tr" href="https://honorfitapp.com/tr/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="id" href="https://honorfitapp.com/id/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="vi" href="https://honorfitapp.com/vi/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="th" href="https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ja" href="https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ko" href="https://honorfitapp.com/ko/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://honorfitapp.com/zh-hans/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ar" href="https://honorfitapp.com/ar/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="x-default" href="https://honorfitapp.com/blog/expo-sdk-57-upgrade-native-modules/">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="author" content="Thomas Willheim">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HonorFit Blocker">
+  <meta property="og:url" content="https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/">
+  <meta property="og:title" content="อัปเกรด Expo SDK 52 เป็น 57 พร้อม native module ที่เขียนเอง">
+  <meta property="og:description" content="ข้าม SDK ห้าเวอร์ชันในครั้งเดียว ในแอปที่มี Kotlin module แบบ local อะไรพังบ้าง และผมแก้ยังไง">
+  <meta property="og:image" content="https://honorfitapp.com/img/og.png">
+  <meta property="article:published_time" content="2026-12-08">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="อัปเกรด Expo SDK 52 เป็น 57 พร้อม native module ที่เขียนเอง">
+  <meta name="twitter:description" content="ข้าม SDK ห้าเวอร์ชันในครั้งเดียว ในแอปที่มี Kotlin module แบบ local อะไรพังบ้าง และผมแก้ยังไง">
+  <meta name="twitter:image" content="https://honorfitapp.com/img/og.png">
+  <meta name="apple-itunes-app" content="app-id=6802871620">
+  <link rel="icon" href="../../../img/favicon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <style>
+    .prose h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .prose p, .prose ul, .prose ol { margin-bottom: 14px; }
+    .prose ol { padding-left: 24px; }
+    .prose pre { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0 20px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+    .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; color: var(--text); }
+    .toc { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; margin: 8px 0 28px; }
+    .toc strong { color: var(--text); }
+    .toc ol { margin: 8px 0 0; }
+    .toc li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+    .table-scroll { overflow-x: auto; margin: 14px 0 20px; }
+    .prose table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+    .prose th, .prose td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--text-dim); }
+    .prose th { color: var(--text); background: var(--bg-raised); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "อัปเกรด Expo SDK 52 เป็น 57 พร้อม native module ที่เขียนเอง: อะไรพังบ้าง",
+    "description": "กระโดดข้าม Expo SDK ห้าเวอร์ชันในครั้งเดียวในแอปที่มี Kotlin module แบบ local: crash เรื่อง reified type, Gradle Metaspace OOM, prebuild ลบ local.properties, API ของไลบรารีที่เปลี่ยน และการตรวจว่ารองรับ page size 16 KB",
+    "url": "https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/",
+    "mainEntityOfPage": "https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08",
+    "inLanguage": "th",
+    "keywords": "Expo SDK 57, อัปเกรด Expo, React Native 0.86, expo-module-gradle-plugin, reified type parameter, page size 16 KB, expo-iap, react-native-mmkv",
+    "author": { "@type": "Person", "name": "Thomas Willheim", "url": "https://honorfitapp.com/" },
+    "publisher": { "@type": "Organization", "name": "HonorFit Blocker", "url": "https://honorfitapp.com/", "logo": { "@type": "ImageObject", "url": "https://honorfitapp.com/img/icon.png" } }
+  }
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="../../../img/icon.png" alt="">
+    <a class="brand" href="../../">HonorFit Blocker</a>
+    <a class="link" href="../">Blog</a>
+    <a class="link" href="../../../support/">ช่วยเหลือ</a>
+    <a class="link" href="../../../privacy/">ความเป็นส่วนตัว</a>
+  </div>
+</nav>
+
+<main class="prose">
+  <div class="wrap">
+    <h1>อัปเกรด Expo SDK 52 เป็น 57 พร้อม native module ที่เขียนเอง: อะไรพังบ้าง</h1>
+    <p class="meta">ข้าม SDK ห้าเวอร์ชันในครั้งเดียว ในแอปที่มี Kotlin module แบบ local โดย Thomas Willheim &middot; 8 ธันวาคม 2026</p>
+
+    <p>ผมทำ <a href="../../">HonorFit</a> แอปบล็อกแอปที่คุณต้องวิดพื้นเพื่อแลกเวลาหน้าจอ มันเป็นแอป Expo แต่ไม่ใช่แบบง่ายๆ: มี Expo module แบบ local ที่เป็น Kotlin หลายร้อยบรรทัด (foreground service, หน้าต่าง overlay, boot receiver) มี iOS app extension สามตัวสำหรับ Screen Time API มีการซื้อในแอป และที่เก็บข้อมูล MMKV</p>
+    <p>หน้าร้อนนี้มันยังอยู่บน SDK 52 ข้อกำหนดเรื่อง page size 16 KB และเส้นตาย target SDK ของ Google Play ทำให้การอัปเกรดนี้เลี่ยงไม่ได้ ผมเลยกระโดดจาก 52 ไป 57 ในรวดเดียว นี่คือสิ่งที่พัง เรียงคร่าวๆ ตามลำดับที่มันกัดผม</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>ก่อน</th><th>หลัง</th></tr></thead>
+        <tbody>
+          <tr><td>Expo SDK</td><td>52</td><td>57</td></tr>
+          <tr><td>React Native</td><td>0.76.9</td><td>0.86.2</td></tr>
+          <tr><td>React</td><td>18.3.1</td><td>19.2.3</td></tr>
+          <tr><td>Reanimated</td><td>3.16</td><td>4 (บวก <code>react-native-worklets</code>)</td></tr>
+          <tr><td>react-native-mmkv</td><td>3.3</td><td>4.3 (Nitro)</td></tr>
+          <tr><td>expo-iap</td><td>2.9.7</td><td>5.3.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="toc">
+      <strong>สารบัญ</strong>
+      <ol>
+        <li><a href="#reified">module แบบ local crash ตอนเปิดแอป</a></li>
+        <li><a href="#gradle">Gradle ใช้ Metaspace จนหมด</a></li>
+        <li><a href="#prebuild">prebuild ลบ local.properties</a></li>
+        <li><a href="#libs">API ของไลบรารีที่เปลี่ยน</a></li>
+        <li><a href="#lint">กฎ lint ใหม่กับโค้ดเก่า</a></li>
+        <li><a href="#deleted">สิ่งที่ได้ลบทิ้ง</a></li>
+        <li><a href="#16kb">ตรวจว่ารองรับ page size 16 KB</a></li>
+        <li><a href="#e2e">การทดสอบ end-to-end</a></li>
+      </ol>
+    </div>
+
+    <h2 id="reified">module แบบ local crash ตอนเปิดแอป</h2>
+    <p>ทุกอย่าง build ผ่าน แล้วแอป Android ก็ตายตอนเปิดพร้อมข้อความนี้:</p>
+<pre><code>This function has a reified type parameter and thus can only be inlined at compilation time</code></pre>
+    <p>stack ชี้เข้าไปใน <code>ModuleDefinition</code> ซึ่งเป็น Kotlin DSL ที่ Expo module ทุกตัวใช้ <code>build.gradle</code> ของ module ผมยังดึง expo-modules-core เข้ามาด้วยวิธีเก่าอยู่:</p>
+<pre><code>def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useDefaultAndroidSdkVersions()</code></pre>
+    <p>วิธีนี้ยังคอมไพล์ผ่าน แต่มันข้าม Kotlin compiler plugin ที่ expo-modules-core รุ่นใหม่ต้องใช้ marker แบบ reified ของ DSL เลยไปค้างอยู่ใน bytecode แล้ว throw ตอน module ลงทะเบียน วิธีแก้คือใช้ Gradle plugin แทน ซึ่งจัดการเวอร์ชัน SDK และ dependency หลักให้ด้วย:</p>
+<pre><code>plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}</code></pre>
+    <p>ถ้าคุณมี module แบบ local ที่สร้างไว้ตั้งแต่หลาย SDK ก่อน เช็กเรื่องนี้ก่อนเลย ตอน build ไม่มีอะไรเตือนคุณ</p>
+
+    <h2 id="gradle">Gradle ใช้ Metaspace จนหมด</h2>
+    <p>build แบบ release เริ่มล้มใน KSP และ <code>lintVitalRelease</code> ด้วย <code>OutOfMemoryError: Metaspace</code> ค่า <code>-Xmx2048m -XX:MaxMetaspaceSize=512m</code> ของ template ไม่พอสำหรับ RN 0.86 กับ native library อีกไม่กี่ตัว ผมเพิ่มเป็น <code>-Xmx4096m -XX:MaxMetaspaceSize=1536m</code></p>
+    <p>ข้อควรระวัง: <code>android/</code> เป็นโฟลเดอร์ที่ถูกสร้างขึ้น การแก้ใน <code>android/gradle.properties</code> จะหายไปตอน <code>expo prebuild --clean</code> ครั้งถัดไป ให้ใส่ไว้ใน <code>~/.gradle/gradle.properties</code> แทน ไฟล์ระดับผู้ใช้ของ Gradle มีผลเหนือไฟล์ของโปรเจกต์ และ prebuild ไม่เคยแตะมัน</p>
+
+    <h2 id="prebuild">prebuild ลบ local.properties</h2>
+    <p><code>expo prebuild</code> ของ SDK 57 ล้างโฟลเดอร์ native โดยค่าเริ่มต้น ซึ่งก็ดี เพราะโค้ด native ที่ค้างเก่าเป็นต้นเหตุคลาสสิกของบั๊กแปลกๆ แต่มันก็ลบ <code>android/local.properties</code> ไปด้วย แล้ว build ในเครื่องครั้งถัดไปก็ล้มด้วย &ldquo;SDK location not found&rdquo; สร้างไฟล์นี้ใหม่หลัง prebuild ทุกครั้ง (หรือตั้ง <code>ANDROID_HOME</code> ใน shell):</p>
+<pre><code>echo "sdk.dir=$HOME/Library/Android/sdk" &gt; android/local.properties</code></pre>
+    <p>บน iOS ก็เหมือนกันสำหรับทุกอย่างที่ถูกสร้างขึ้น เช่นไฟล์ entitlement ของ extension ถ้าคุณแก้อะไรเองใต้ <code>ios/</code> หรือ <code>android/</code> มันหายแน่ ย้ายไปไว้ใน config plugin ก่อน</p>
+
+    <h2 id="libs">API ของไลบรารีที่เปลี่ยน</h2>
+    <h3>expo-iap 2 เป็น 5</h3>
+    <p>ผมย้ายมาใช้ expo-iap ก่อนหน้านี้แล้ว เพราะไลบรารีการซื้อตัวเก่าติดอยู่ที่ Play Billing 7 การกระโดดไป 5.x เปลี่ยนชื่อหลายอย่าง:</p>
+    <ul>
+      <li>ประเภทสินค้า <code>'inapp'</code> กลายเป็น <code>'in-app'</code></li>
+      <li>key ของ request แยกตามแพลตฟอร์มเปลี่ยนจาก <code>ios</code> / <code>android</code> เป็น <code>apple</code> / <code>google</code></li>
+      <li>offer token ของ subscription บน Android ย้ายจาก <code>subscriptionOfferDetailsAndroid[0].offerToken</code> ไปเป็น <code>subscriptionOffers[0].offerTokenAndroid</code> และตอนนี้ <code>displayPrice</code> ใช้ได้ทั้งสองแพลตฟอร์ม</li>
+      <li><code>fetchProducts</code> อาจ resolve เป็น <code>null</code> ได้ <code>const [p] = await fetchProducts(...)</code> เลยต้องมี <code>?? []</code></li>
+    </ul>
+    <p>TypeScript จับได้เกือบหมด ผลลัพธ์ที่เป็น null ได้คืออันที่ต้อง grep หาเอง</p>
+    <h3>react-native-mmkv 3 เป็น 4</h3>
+    <p>v4 เป็น Nitro module <code>new MMKV({ id })</code> กลายเป็น <code>createMMKV({ id })</code> และ <code>storage.delete(key)</code> กลายเป็น <code>storage.remove(key)</code> ลองติดตั้งเวอร์ชันอัปเกรดทับ build เก่าบนเครื่องจริง แล้วเช็กให้แน่ใจว่าข้อมูลเดิมยังโหลดได้ก่อนปล่อย</p>
+    <h3>expo-notifications</h3>
+    <p>ใน notification handler ไม่มี <code>shouldShowAlert</code> แล้ว ตอนนี้เป็น <code>shouldShowBanner</code> และ <code>shouldShowList</code> คุณเลยแสดงในศูนย์การแจ้งเตือนได้โดยไม่ต้องมีแบนเนอร์ ซึ่งตรงกับที่การแจ้งเตือนนับถอยหลังแบบเงียบๆ ต้องการพอดี</p>
+
+    <h2 id="lint">กฎ lint ใหม่กับโค้ดเก่า</h2>
+    <p>ตอนนี้ <code>eslint-config-expo</code> เป็น flat config บน ESLint 9 และมาพร้อมกฎ <code>react-hooks</code> ที่ใหม่กว่า: <code>set-state-in-effect</code> และ <code>refs</code> (ห้ามอ่าน ref ระหว่าง render) คอมโพเนนต์วงล้อจำนวนครั้งของผมละเมิดทั้งสองกฎในหลายจุด ผมไม่อยากเขียนคอมโพเนนต์ที่จุกจิกที่สุดในแอปใหม่ในการเปลี่ยนแปลงเดียวกับการกระโดดห้า SDK กฎพวกนั้นเลยเป็นแค่คำเตือนไปก่อน พร้อมคอมเมนต์บอกเหตุผล:</p>
+<pre><code>// eslint.config.js
+module.exports = defineConfig([
+  expoConfig,
+  { ignores: ['dist/*'] },
+  {
+    // โค้ดก่อน SDK 57 เขียนไว้ก่อนมีกฎเหล่านี้ ให้เตือนไปก่อนจนกว่าจะเขียนวงล้อจำนวนครั้งใหม่
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react/no-unescaped-entities': 'warn',
+    },
+  },
+]);</code></pre>
+
+    <h2 id="deleted">สิ่งที่ได้ลบทิ้ง</h2>
+    <p>ส่วนที่ดีที่สุดของการอัปเกรดใหญ่ คือวิธีแก้ขัดที่ไม่ต้องใช้อีกต่อไป:</p>
+    <ul>
+      <li><strong>patch ตอน postinstall สำหรับ pod <code>fmt</code> บน Xcode 26</strong> React Native ที่อัปเกรดแล้ว build ได้โดยไม่ต้องมีมัน</li>
+      <li><strong>config plugin ที่บังคับค่าตามเส้นตายของ Play</strong> (target SDK 36 และอื่นๆ) ค่าเริ่มต้นของ SDK 57 target SDK 36 อยู่แล้ว <code>compileSdkVersion</code>, <code>targetSdkVersion</code> และ <code>kotlinVersion</code> ที่ระบุไว้ตรงๆ เลยถูกเอาออกจาก <code>expo-build-properties</code> ด้วย</li>
+      <li><strong><code>newArchEnabled: true</code></strong> New Architecture ไม่ใช่ตัวเลือกอีกต่อไป flag นี้เลยเป็นแค่สิ่งรกตา</li>
+    </ul>
+
+    <h2 id="16kb">ตรวจว่ารองรับ page size 16 KB</h2>
+    <p>นี่คือเหตุผลของการอัปเกรดทั้งหมด ผมเลยอยากได้หลักฐาน ไม่ใช่แค่เชื่อใจ ตรวจ build แบบ release สองอย่าง อย่างแรก LOAD segment ของ native library ทุกตัวควร align ที่ 16 KB (<code>2**14</code>):</p>
+<pre><code>unzip -o app-release.apk 'lib/arm64-v8a/*' -d /tmp/apk
+for so in /tmp/apk/lib/arm64-v8a/*.so; do
+  llvm-objdump -p "$so" | grep LOAD | grep -v '2\*\*14' &amp;&amp; echo "BAD: $so"
+done</code></pre>
+    <p>อย่างที่สอง ตัว APK เองต้อง zip-align สำหรับ page ขนาด 16 KB:</p>
+<pre><code>zipalign -c -P 16 -v 4 app-release.apk</code></pre>
+    <p>ทั้งสองอย่างผ่านบน SDK 57 โดยไม่ต้องตั้งค่าอะไรเพิ่ม รวมถึง Kotlin module ของผมด้วย (มันไม่มี C++ เลยไม่มีอะไรให้ผิดพลาด)</p>
+
+    <h2 id="e2e">การทดสอบ end-to-end</h2>
+    <p>ชุดทดสอบ Maestro จับได้อีกสองเรื่อง:</p>
+    <ul>
+      <li><strong>การเลื่อนแนวตั้งไปหมุนวงล้อจำนวนครั้ง</strong> วงล้อเป็น scroll view แนวนอน และการปัดของ <code>scrollUntilVisible</code> ใน Maestro ไปโดนมันพอดี จำนวนครั้งเลยถูกตั้งเป็นตัวเลขสุ่มๆ ตอนนี้ flow จะแตะเฉพาะวงล้อที่อยู่บนหน้าจออยู่แล้วเท่านั้น</li>
+      <li><strong>cold start ช้าลง</strong> บน emulator ช้าพอที่บางครั้งจะทำให้ขั้นแรกของการรัน timeout รันใหม่ก็ผ่าน ส่วนใหญ่เป็นปัญหาตอน emulator ทำงานหนัก ผมเลยรันชุดทดสอบตอนที่ไม่มีอะไรอื่นทำงานอยู่</li>
+    </ul>
+    <p>จะกระโดดห้า SDK ในครั้งเดียวอีกไหม? สำหรับแอปที่มี module แบบ local ตัวเดียว ทำครับ อ่าน changelog ของทุก SDK ที่อยู่ระหว่างทาง แก้ Gradle plugin ก่อน ที่เหลือก็เป็นแค่รายการเปลี่ยนชื่อ ถ้ามีโค้ด native เยอะกว่านี้มาก ผมจะไปทีละ SDK</p>
+    <p>กำลังทำแอปบล็อกเองอยู่หรือเปล่า? ผมเขียนเรื่อง<a href="../ios-screen-time-api-guide/">ส่วนที่ไม่มีในเอกสารของ Screen Time API บน iOS</a>ไว้ด้วย</p>
+
+    <div class="callout">
+      <p><strong>HonorFit Blocker</strong> คือแอปบล็อกแอปที่ใช้ฟรีทั้ง iPhone และ Android แลกเวลาหน้าจอด้วยการวิดพื้นหรือท่าไหนก็ได้ที่คุณเลือก ใช้ระบบความซื่อสัตย์ ไม่ใช้กล้อง ไม่มีข้อมูลออกจากมือถือคุณ</p>
+      <div class="stores">
+        <a href="https://honorfitapp.com/get/?c=blog-expo-57-th">โหลด HonorFit ฟรี</a>
+      </div>
+    </div>
+
+    <h2>อ่านต่อ</h2>
+    <div class="readnext">
+      <a href="../ios-screen-time-api-guide/">Screen Time API: สิ่งที่เอกสารไม่ได้บอกคุณ &rarr;</a>
+      <a href="../screen-time-api-wishlist/">3 เรื่องใน Screen Time API ที่ผมอยากให้ Apple แก้ &rarr;</a>
+      <a href="../">บทความทั้งหมด &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HonorFit Blocker</span>
+    <a href="../../">หน้าแรก</a>
+    <a href="../">Blog</a>
+    <a href="../../../support/">ช่วยเหลือ</a>
+    <a href="../../../privacy/">นโยบายความเป็นส่วนตัว</a>
+    <span class="langs"><a href="../../../blog/expo-sdk-57-upgrade-native-modules/" hreflang="en" lang="en">English</a><a href="../../../es/blog/expo-sdk-57-upgrade-native-modules/" hreflang="es" lang="es">Español</a><a href="../../../pt-br/blog/expo-sdk-57-upgrade-native-modules/" hreflang="pt-BR" lang="pt-BR">Português</a><a href="../../../de/blog/expo-sdk-57-upgrade-native-modules/" hreflang="de" lang="de">Deutsch</a><a href="../../../fr/blog/expo-sdk-57-upgrade-native-modules/" hreflang="fr" lang="fr">Français</a><a href="../../../it/blog/expo-sdk-57-upgrade-native-modules/" hreflang="it" lang="it">Italiano</a><a href="../../../nl/blog/expo-sdk-57-upgrade-native-modules/" hreflang="nl" lang="nl">Nederlands</a><a href="../../../pl/blog/expo-sdk-57-upgrade-native-modules/" hreflang="pl" lang="pl">Polski</a><a href="../../../tr/blog/expo-sdk-57-upgrade-native-modules/" hreflang="tr" lang="tr">Türkçe</a><a href="../../../id/blog/expo-sdk-57-upgrade-native-modules/" hreflang="id" lang="id">Bahasa Indonesia</a><a href="../../../vi/blog/expo-sdk-57-upgrade-native-modules/" hreflang="vi" lang="vi">Tiếng Việt</a><a href="./" hreflang="th" lang="th" aria-current="page">ไทย</a><a href="../../../ja/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ja" lang="ja">日本語</a><a href="../../../ko/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ko" lang="ko">한국어</a><a href="../../../zh-hans/blog/expo-sdk-57-upgrade-native-modules/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="../../../zh-hant/blog/expo-sdk-57-upgrade-native-modules/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="../../../ar/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ar" lang="ar">العربية</a></span>
+  </div>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "434f652f52bb41bdb27125a749694863"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

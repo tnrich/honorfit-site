@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>帶著自訂原生 module 從 Expo SDK 52 升級到 57：壞了哪些東西 | HonorFit</title>
+  <meta name="description" content="一次跳五個 Expo SDK（React Native 0.76 到 0.86、React 19、Reanimated 4），而且 App 裡有一個本機 Kotlin module：reified 型別當機、Gradle Metaspace 記憶體不足、prebuild 清掉 local.properties、函式庫 API 變動，以及檢查 16 KB 分頁大小支援。">
+  <link rel="canonical" href="https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="en" href="https://honorfitapp.com/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="pt-BR" href="https://honorfitapp.com/pt-br/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="de" href="https://honorfitapp.com/de/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="fr" href="https://honorfitapp.com/fr/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="it" href="https://honorfitapp.com/it/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="nl" href="https://honorfitapp.com/nl/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="pl" href="https://honorfitapp.com/pl/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="tr" href="https://honorfitapp.com/tr/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="id" href="https://honorfitapp.com/id/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="vi" href="https://honorfitapp.com/vi/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="th" href="https://honorfitapp.com/th/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ja" href="https://honorfitapp.com/ja/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ko" href="https://honorfitapp.com/ko/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://honorfitapp.com/zh-hans/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="ar" href="https://honorfitapp.com/ar/blog/expo-sdk-57-upgrade-native-modules/">
+  <link rel="alternate" hreflang="x-default" href="https://honorfitapp.com/blog/expo-sdk-57-upgrade-native-modules/">
+  <meta name="theme-color" content="#0D1117">
+  <meta name="author" content="Thomas Willheim">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="HonorFit Blocker">
+  <meta property="og:url" content="https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/">
+  <meta property="og:title" content="帶著自訂原生 module 從 Expo SDK 52 升級到 57">
+  <meta property="og:description" content="一次跳五個 SDK，而且 App 裡有一個本機 Kotlin module。哪些東西壞了，我又是怎麼修好的。">
+  <meta property="og:image" content="https://honorfitapp.com/img/og.png">
+  <meta property="article:published_time" content="2026-12-08">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="帶著自訂原生 module 從 Expo SDK 52 升級到 57">
+  <meta name="twitter:description" content="一次跳五個 SDK，而且 App 裡有一個本機 Kotlin module。哪些東西壞了，我又是怎麼修好的。">
+  <meta name="twitter:image" content="https://honorfitapp.com/img/og.png">
+  <meta name="apple-itunes-app" content="app-id=6802871620">
+  <link rel="icon" href="../../../img/favicon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <style>
+    .prose h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+    .prose p, .prose ul, .prose ol { margin-bottom: 14px; }
+    .prose ol { padding-left: 24px; }
+    .prose pre { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 14px 0 20px; overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+    .prose pre code { background: none; border: 0; padding: 0; font-size: inherit; color: var(--text); }
+    .toc { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; margin: 8px 0 28px; }
+    .toc strong { color: var(--text); }
+    .toc ol { margin: 8px 0 0; }
+    .toc li { margin: 3px 0; }
+    .toc a { text-decoration: none; }
+    .table-scroll { overflow-x: auto; margin: 14px 0 20px; }
+    .prose table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+    .prose th, .prose td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--text-dim); }
+    .prose th { color: var(--text); background: var(--bg-raised); }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "帶著自訂原生 module 從 Expo SDK 52 升級到 57：壞了哪些東西",
+    "description": "一次跳五個 Expo SDK，而且 App 裡有一個本機 Kotlin module：reified 型別當機、Gradle Metaspace 記憶體不足、prebuild 清掉 local.properties、函式庫 API 變動，以及檢查 16 KB 分頁大小支援。",
+    "url": "https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/",
+    "mainEntityOfPage": "https://honorfitapp.com/zh-hant/blog/expo-sdk-57-upgrade-native-modules/",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08",
+    "inLanguage": "zh-Hant",
+    "keywords": "Expo SDK 57, Expo 升級, React Native 0.86, expo-module-gradle-plugin, reified type parameter, 16 KB 分頁大小, expo-iap, react-native-mmkv",
+    "author": { "@type": "Person", "name": "Thomas Willheim", "url": "https://honorfitapp.com/" },
+    "publisher": { "@type": "Organization", "name": "HonorFit Blocker", "url": "https://honorfitapp.com/", "logo": { "@type": "ImageObject", "url": "https://honorfitapp.com/img/icon.png" } }
+  }
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <img src="../../../img/icon.png" alt="">
+    <a class="brand" href="../../">HonorFit Blocker</a>
+    <a class="link" href="../">部落格</a>
+    <a class="link" href="../../../support/">客服支援</a>
+    <a class="link" href="../../../privacy/">隱私權</a>
+  </div>
+</nav>
+
+<main class="prose">
+  <div class="wrap">
+    <h1>帶著自訂原生 module 從 Expo SDK 52 升級到 57：壞了哪些東西</h1>
+    <p class="meta">一次跳五個 SDK，而且 App 裡有一個本機 Kotlin module。作者：Thomas Willheim &middot; 2026 年 12 月 8 日</p>
+
+    <p>我做了 <a href="../../">HonorFit</a>，一個靠做伏地挺身賺螢幕使用時間的 App 封鎖工具。它是 Expo App，但不是簡單的那種：裡面有一個本機 Expo module，寫了幾百行 Kotlin（一個前景服務、一個疊加視窗、一個開機 receiver），還有三個給 Screen Time API 用的 iOS app extension、App 內購買和 MMKV 儲存。</p>
+    <p>今年夏天它還停在 SDK 52。Google Play 的 16 KB 分頁大小要求和 target SDK 期限，讓這次升級變成非做不可，所以我直接從 52 一口氣跳到 57。以下是壞掉的東西，大致照它們咬到我的順序排列。</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>升級前</th><th>升級後</th></tr></thead>
+        <tbody>
+          <tr><td>Expo SDK</td><td>52</td><td>57</td></tr>
+          <tr><td>React Native</td><td>0.76.9</td><td>0.86.2</td></tr>
+          <tr><td>React</td><td>18.3.1</td><td>19.2.3</td></tr>
+          <tr><td>Reanimated</td><td>3.16</td><td>4（加上 <code>react-native-worklets</code>）</td></tr>
+          <tr><td>react-native-mmkv</td><td>3.3</td><td>4.3（Nitro）</td></tr>
+          <tr><td>expo-iap</td><td>2.9.7</td><td>5.3.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="toc">
+      <strong>目錄</strong>
+      <ol>
+        <li><a href="#reified">本機 module 一啟動就當掉</a></li>
+        <li><a href="#gradle">Gradle 的 Metaspace 不夠用</a></li>
+        <li><a href="#prebuild">prebuild 清掉了 local.properties</a></li>
+        <li><a href="#libs">函式庫 API 變動</a></li>
+        <li><a href="#lint">新的 lint 規則碰上舊程式碼</a></li>
+        <li><a href="#deleted">終於可以刪掉的東西</a></li>
+        <li><a href="#16kb">檢查 16 KB 分頁大小支援</a></li>
+        <li><a href="#e2e">端對端測試</a></li>
+      </ol>
+    </div>
+
+    <h2 id="reified">本機 module 一啟動就當掉</h2>
+    <p>全部都建置成功了。然後 Android App 一啟動就掛掉，錯誤是：</p>
+<pre><code>This function has a reified type parameter and thus can only be inlined at compilation time</code></pre>
+    <p>stack 指向 <code>ModuleDefinition</code>，也就是每個 Expo module 都會用到的 Kotlin DSL。我的 module 的 <code>build.gradle</code> 還在用舊方法引入 expo-modules-core：</p>
+<pre><code>def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
+apply from: expoModulesCorePlugin
+applyKotlinExpoModulesCorePlugin()
+useCoreDependencies()
+useDefaultAndroidSdkVersions()</code></pre>
+    <p>這條路還是編譯得過，但它跳過了新版 expo-modules-core 依賴的 Kotlin 編譯器 plugin，所以 DSL 的 reified 標記最後留在 bytecode 裡，module 註冊時就會丟例外。解法是改用 Gradle plugin，它也會一併處理 SDK 版本和核心依賴：</p>
+<pre><code>plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}</code></pre>
+    <p>如果你有一個好幾個 SDK 以前產生的本機 module，先檢查這個。建置時不會有任何警告。</p>
+
+    <h2 id="gradle">Gradle 的 Metaspace 不夠用</h2>
+    <p>正式版建置開始在 KSP 和 <code>lintVitalRelease</code> 失敗，錯誤是 <code>OutOfMemoryError: Metaspace</code>。範本裡的 <code>-Xmx2048m -XX:MaxMetaspaceSize=512m</code> 對 RN 0.86 加上幾個原生函式庫來說就是不夠。我把它調高到 <code>-Xmx4096m -XX:MaxMetaspaceSize=1536m</code>。</p>
+    <p>陷阱在於：<code>android/</code> 是產生出來的，所以改在 <code>android/gradle.properties</code> 的設定，下次 <code>expo prebuild --clean</code> 就會消失。改放在 <code>~/.gradle/gradle.properties</code>。Gradle 使用者層級的檔案會蓋過專案的設定，而 prebuild 從來不會碰它。</p>
+
+    <h2 id="prebuild">prebuild 清掉了 local.properties</h2>
+    <p>SDK 57 的 <code>expo prebuild</code> 預設會清空原生目錄。這是好事，因為過時的原生程式碼是怪 bug 的經典來源。但它也會刪掉 <code>android/local.properties</code>，下一次本機建置就會失敗，錯誤是「SDK location not found」。每次 prebuild 之後都要重新建立它（或在 shell 裡設定 <code>ANDROID_HOME</code>）：</p>
+<pre><code>echo "sdk.dir=$HOME/Library/Android/sdk" &gt; android/local.properties</code></pre>
+    <p>iOS 上所有產生出來的東西也一樣，例如 extension 的 entitlement 檔案。如果你手動改過 <code>ios/</code> 或 <code>android/</code> 底下的東西，它就沒了。先把它搬進 config plugin。</p>
+
+    <h2 id="libs">函式庫 API 變動</h2>
+    <h3>expo-iap 2 到 5</h3>
+    <p>我之前就換到 expo-iap 了，因為舊的購買函式庫卡在 Play Billing 7。跳到 5.x 改了一堆名字：</p>
+    <ul>
+      <li>商品類型 <code>'inapp'</code> 變成 <code>'in-app'</code>。</li>
+      <li>各平台的 request key 從 <code>ios</code> / <code>android</code> 變成 <code>apple</code> / <code>google</code>。</li>
+      <li>Android 訂閱的 offer token 從 <code>subscriptionOfferDetailsAndroid[0].offerToken</code> 搬到 <code>subscriptionOffers[0].offerTokenAndroid</code>，而且 <code>displayPrice</code> 現在兩個平台都能用。</li>
+      <li><code>fetchProducts</code> 可能 resolve 成 <code>null</code>，所以 <code>const [p] = await fetchProducts(...)</code> 需要加一個 <code>?? []</code>。</li>
+    </ul>
+    <p>TypeScript 會抓出大部分的問題。可能是 null 的回傳值，就要自己手動 grep。</p>
+    <h3>react-native-mmkv 3 到 4</h3>
+    <p>v4 是 Nitro module。<code>new MMKV({ id })</code> 變成 <code>createMMKV({ id })</code>，<code>storage.delete(key)</code> 變成 <code>storage.remove(key)</code>。在實體裝置上把升級版裝在舊版本上面，確認既有的資料還載入得了，再上架。</p>
+    <h3>expo-notifications</h3>
+    <p>通知 handler 裡的 <code>shouldShowAlert</code> 不見了。現在是 <code>shouldShowBanner</code> 和 <code>shouldShowList</code>，所以你可以只在通知中心顯示，不跳橫幅。這正是安靜的倒數通知想要的。</p>
+
+    <h2 id="lint">新的 lint 規則碰上舊程式碼</h2>
+    <p><code>eslint-config-expo</code> 現在是 ESLint 9 上的 flat config，而且帶來比較新的 <code>react-hooks</code> 規則：<code>set-state-in-effect</code> 和 <code>refs</code>（不能在 render 時讀取 ref）。我的次數滾輪元件在好幾個地方兩條都違反。我不想在一次跳五個 SDK 的同一個改動裡，重寫 App 裡最難搞的元件，所以這些規則目前先設成警告，附上說明原因的註解：</p>
+<pre><code>// eslint.config.js
+module.exports = defineConfig([
+  expoConfig,
+  { ignores: ['dist/*'] },
+  {
+    // SDK 57 之前的程式碼比這些規則還早。在重寫次數滾輪之前先設成警告。
+    rules: {
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react/no-unescaped-entities': 'warn',
+    },
+  },
+]);</code></pre>
+
+    <h2 id="deleted">終於可以刪掉的東西</h2>
+    <p>大升級最棒的部分，就是那些不再需要的變通做法：</p>
+    <ul>
+      <li><strong>一個替 Xcode 26 上的 <code>fmt</code> pod 打的 postinstall 修補。</strong>升級後的 React Native 不用它也能建置。</li>
+      <li><strong>一個強制套用 Play 期限設定的 config plugin</strong>（target SDK 36 之類的）。SDK 57 的預設值本來就是 target SDK 36，所以明確寫的 <code>compileSdkVersion</code>、<code>targetSdkVersion</code> 和 <code>kotlinVersion</code> 也從 <code>expo-build-properties</code> 拿掉了。</li>
+      <li><strong><code>newArchEnabled: true</code>。</strong>新架構已經不是選配了，所以這個旗標只是雜訊。</li>
+    </ul>
+
+    <h2 id="16kb">檢查 16 KB 分頁大小支援</h2>
+    <p>這是整個升級的原因，所以我想要證據，而不是信任。對正式版建置做兩項檢查。第一，每個原生函式庫的 LOAD segment 都應該對齊 16 KB（<code>2**14</code>）：</p>
+<pre><code>unzip -o app-release.apk 'lib/arm64-v8a/*' -d /tmp/apk
+for so in /tmp/apk/lib/arm64-v8a/*.so; do
+  llvm-objdump -p "$so" | grep LOAD | grep -v '2\*\*14' &amp;&amp; echo "BAD: $so"
+done</code></pre>
+    <p>第二，APK 本身也要針對 16 KB 分頁做 zip 對齊：</p>
+<pre><code>zipalign -c -P 16 -v 4 app-release.apk</code></pre>
+    <p>在 SDK 57 上，兩項都不用額外設定就通過了，包括我的 Kotlin module（它沒有 C++，所以也沒什麼能出錯的）。</p>
+
+    <h2 id="e2e">端對端測試</h2>
+    <p>Maestro 測試套件又抓到兩件事：</p>
+    <ul>
+      <li><strong>垂直捲動會轉動次數滾輪。</strong>滾輪是水平的 scroll view，Maestro 的 <code>scrollUntilVisible</code> 滑動剛好落在它們上面，所以次數被設成隨機的數字。現在測試流程只會點已經在畫面上的滾輪。</li>
+      <li><strong>冷啟動變慢了</strong>，在模擬器上慢到偶爾會讓一次執行的第一步逾時。重跑就會過。這主要是模擬器很忙時的問題，所以我會在沒有其他東西在跑的時候執行測試套件。</li>
+    </ul>
+    <p>我還會再一次跳五個 SDK 嗎？對一個只有一個本機 module 的 App 來說，會。把中間每個 SDK 的 changelog 都讀過，先修好 Gradle plugin，剩下的就是一串改名。如果原生程式碼多很多，我會一次升一個 SDK。</p>
+    <p>你自己也在做封鎖工具嗎？我也寫了<a href="../ios-screen-time-api-guide/">iOS Screen Time API 沒寫在文件裡的部分</a>。</p>
+
+    <div class="callout">
+      <p><strong>HonorFit Blocker</strong> 是 iPhone 和 Android 上的免費 App 封鎖工具。用伏地挺身或任何你選的運動來賺螢幕使用時間。誠實制、不用鏡頭，資料都不會離開你的手機。</p>
+      <div class="stores">
+        <a href="https://honorfitapp.com/get/?c=blog-expo-57-zh-hant">免費下載 HonorFit</a>
+      </div>
+    </div>
+
+    <h2>延伸閱讀</h2>
+    <div class="readnext">
+      <a href="../ios-screen-time-api-guide/">iOS Screen Time API：文件沒告訴你的事 &rarr;</a>
+      <a href="../screen-time-api-wishlist/">我希望 Apple 修好 Screen Time API 的 3 件事 &rarr;</a>
+      <a href="../">所有文章 &rarr;</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 HonorFit Blocker</span>
+    <a href="../../">首頁</a>
+    <a href="../">部落格</a>
+    <a href="../../../support/">客服支援</a>
+    <a href="../../../privacy/">隱私權政策</a>
+    <span class="langs"><a href="../../../blog/expo-sdk-57-upgrade-native-modules/" hreflang="en" lang="en">English</a><a href="../../../es/blog/expo-sdk-57-upgrade-native-modules/" hreflang="es" lang="es">Español</a><a href="../../../pt-br/blog/expo-sdk-57-upgrade-native-modules/" hreflang="pt-BR" lang="pt-BR">Português</a><a href="../../../de/blog/expo-sdk-57-upgrade-native-modules/" hreflang="de" lang="de">Deutsch</a><a href="../../../fr/blog/expo-sdk-57-upgrade-native-modules/" hreflang="fr" lang="fr">Français</a><a href="../../../it/blog/expo-sdk-57-upgrade-native-modules/" hreflang="it" lang="it">Italiano</a><a href="../../../nl/blog/expo-sdk-57-upgrade-native-modules/" hreflang="nl" lang="nl">Nederlands</a><a href="../../../pl/blog/expo-sdk-57-upgrade-native-modules/" hreflang="pl" lang="pl">Polski</a><a href="../../../tr/blog/expo-sdk-57-upgrade-native-modules/" hreflang="tr" lang="tr">Türkçe</a><a href="../../../id/blog/expo-sdk-57-upgrade-native-modules/" hreflang="id" lang="id">Bahasa Indonesia</a><a href="../../../vi/blog/expo-sdk-57-upgrade-native-modules/" hreflang="vi" lang="vi">Tiếng Việt</a><a href="../../../th/blog/expo-sdk-57-upgrade-native-modules/" hreflang="th" lang="th">ไทย</a><a href="../../../ja/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ja" lang="ja">日本語</a><a href="../../../ko/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ko" lang="ko">한국어</a><a href="../../../zh-hans/blog/expo-sdk-57-upgrade-native-modules/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="./" hreflang="zh-Hant" lang="zh-Hant" aria-current="page">繁體中文</a><a href="../../../ar/blog/expo-sdk-57-upgrade-native-modules/" hreflang="ar" lang="ar">العربية</a></span>
+  </div>
+</footer>
+
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "434f652f52bb41bdb27125a749694863"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
