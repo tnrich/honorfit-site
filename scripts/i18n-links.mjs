@@ -54,6 +54,7 @@ const PAGES = [
   'blog/no-pushups-low-impact-exercises/',
   'no-scroll-november/',
   'new-year-reset/',
+  'ramadan/',
   'yoga-app-blocker/',
   'kegel-app-blocker/',
   'blog/android-app-blocker-without-accessibility-service/',
