@@ -77,6 +77,7 @@ const PAGES = [
   'blog/how-much-screen-time-per-rep/',
   'blog/react-native-step-count-healthkit-health-connect/',
   'blog/expo-sdk-57-upgrade-native-modules/',
+  'blog/keep-a-workout-streak-past-january/',
 ];
 
 // "View in your language" banner text, keyed by hreflang.
