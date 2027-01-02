@@ -2438,6 +2438,9 @@
   <url><loc>https://honorfitapp.com/privacy/</loc><lastmod>2026-10-22</lastmod><priority>0.3</priority></url>
   <url><loc>https://honorfitapp.com/terms/</loc><lastmod>2026-11-09</lastmod><priority>0.3</priority></url>
   <url>
+    <loc>https://honorfitapp.com/pricing/</loc><lastmod>2027-01-01</lastmod><priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://honorfitapp.com/partners/</loc><lastmod>2026-11-10</lastmod><priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://honorfitapp.com/partners/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://honorfitapp.com/es/partners/"/>

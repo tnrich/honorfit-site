@@ -460,3 +460,44 @@ footer .langs a[aria-current] { color: var(--text); }
 [dir="rtl"] .carousel { direction: ltr; }
 /* Inputs for email/URLs read better left to right. */
 [dir="rtl"] input[type="email"], [dir="rtl"] input[type="url"] { direction: ltr; text-align: right; }
+
+/* Pricing page */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.plan {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.plan.best { border-color: var(--gold); }
+.prose .plan h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.plan .tag {
+  background: var(--gold);
+  color: #1b1400;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.prose .plan .price { color: var(--text); font-size: 2rem; font-weight: 800; line-height: 1.2; margin-top: 10px; }
+.plan .price span { color: var(--text-dim); font-size: 1rem; font-weight: 400; }
+.prose .plan .note { margin-top: 4px; font-size: 0.9rem; }
+.prose .plan ul { padding-inline-start: 18px; margin: 14px 0 0; font-size: 0.95rem; }
+.plans-note { margin-top: 14px; font-size: 0.9rem; }
+.prose .stores a { color: #0d1117; }
+.prose .stores a.alt { color: var(--text); }
+.prose table.compare { min-width: 0; }
+
+/* Four nav links don't fit a phone; Privacy is also in the footer. */
+@media (max-width: 480px) { nav a.link.wide { display: none; } }
